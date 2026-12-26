@@ -108,8 +108,33 @@
     height: 5em;
   }
 
+  /* checkbox and description line up with the first line of the row's
+     label, also when the label wraps */
+  .vsh-virtual-device-editor .vsh-checkbox-row {
+    display: flex;
+    align-items: baseline;
+  }
+
+  .vsh-virtual-device-editor .vsh-checkbox-row > label:first-child {
+    flex: 0 0 auto;
+  }
+
+  .vsh-virtual-device-editor .vsh-checkbox-row > input[type='checkbox'] {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0 8px 0 0;
+  }
+
+  .vsh-virtual-device-editor .vsh-checkbox-row > .vsh-checkbox-description {
+    flex: 1 1 auto;
+    width: auto;
+    margin: 0;
+    cursor: pointer;
+  }
+
   .vsh-virtual-device-editor .retrievable-option-disabled {
     color: var(--red-ui-secondary-text-color-disabled);
+    cursor: default;
   }
 
   .vsh-virtual-device-editor .vsh-plan-unknown {
@@ -206,7 +231,7 @@
       </select>
     </div>
 
-    <div class="form-row">
+    <div class="form-row vsh-checkbox-row">
       <label for="node-input-retrievable"
         ><i class="fa fa-arrow-up"></i> Retrievable</label
       >
@@ -214,61 +239,77 @@
         type="checkbox"
         id="node-input-retrievable"
         disabled
-        style="display:inline-block;width:22px;vertical-align:top;"
         autocomplete="off"
       />
-      <span id="retrievable-label" class="retrievable-option-disabled"
-        >Alexa can retrieve device state (&quot;Pro&quot; feature)</span
+      <label
+        for="node-input-retrievable" id="retrievable-label"
+        class="vsh-checkbox-description retrievable-option-disabled"
+        >Alexa can retrieve device state (&quot;Pro&quot; feature)</label
       >
     </div>
 
-    <div class="form-row">
+    <div class="form-row vsh-checkbox-row">
       <label for="node-input-passthrough"
         ><i class="fa fa-forward"></i> Passthrough</label
       >
       <input
         type="checkbox"
         id="node-input-passthrough"
-        style="display:inline-block;width:22px;vertical-align:top;"
         autocomplete="off"
       />
-      Emit state on inbound message
+      <label
+        for="node-input-passthrough"
+        class="vsh-checkbox-description"
+        >Emit state on inbound message</label
+      >
     </div>
 
-    <div class="form-row">
+    <div class="form-row vsh-checkbox-row">
       <label for="node-input-filter"
         ><i class="fa fa-filter"></i> Filter by name</label
       >
       <input
         type="checkbox"
         id="node-input-filter"
-        style="display:inline-block;width:22px;vertical-align:top;"
         autocomplete="off"
       />
-      Ignore inbound messages unless &quot;name&quot; matches
+      <label
+        for="node-input-filter"
+        class="vsh-checkbox-description"
+        >Ignore inbound messages unless &quot;name&quot; matches</label
+      >
     </div>
-    <div class="form-row">
+
+    <div class="form-row vsh-checkbox-row">
       <label for="node-input-filterTopic"
         ><i class="fa fa-filter"></i> Filter by topic</label
       >
       <input
         type="checkbox"
         id="node-input-filterTopic"
-        style="display:inline-block;width:22px;vertical-align:top;"
         autocomplete="off"
       />
-      Ignore inbound messages unless &quot;topic&quot; matches
+      <label
+        for="node-input-filterTopic"
+        class="vsh-checkbox-description"
+        >Ignore inbound messages unless &quot;topic&quot; matches</label
+      >
     </div>
 
-    <div class="form-row">
-      <label for="node-input-diff"><i class="fa fa-clone"></i> Diff</label>
+    <div class="form-row vsh-checkbox-row">
+      <label for="node-input-diff"
+        ><i class="fa fa-clone"></i> Diff</label
+      >
       <input
         type="checkbox"
         id="node-input-diff"
-        style="display:inline-block;width:22px;vertical-align:top;"
         autocomplete="off"
       />
-      Emit only attributes set by Alexa
+      <label
+        for="node-input-diff"
+        class="vsh-checkbox-description"
+        >Emit only attributes set by Alexa</label
+      >
     </div>
 
     <div id="subscription-hint">
