@@ -5,6 +5,7 @@
   "description": "Do stuff in Node-RED with Amazon Alexa - no custom hardware, no separate accounts, no hassle.",
   "scripts": {
     "build": "tsx scripts/build.ts",
+    "dev": "tsx scripts/dev.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "tsx --test test/*.test.ts",
     "prepack": "tsx scripts/build.ts --release && cp package-lock.json npm-shrinkwrap.json"
