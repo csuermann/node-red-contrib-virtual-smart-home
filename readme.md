@@ -206,11 +206,13 @@ won't remove a package whose nodes are in use, so pick one of these ways:
 **Option B: Node-RED editor only** (e.g. Docker or Home Assistant)
 
 1. In *Manage palette*, update `node-red-contrib-virtual-smart-home` to the
-   latest version (4.6.0 or newer).
-2. Install `@virtual-smart-home/node-red-virtual-smart-home`. Node-RED reports that the nodes are already registered;
-   that is expected.
-3. Restart Node-RED. The old package stays installed but inactive; you can
-   uninstall it from the command line later.
+   latest version (4.6.0 or newer). This version hands over to the new
+   package once it is installed.
+2. Install `@virtual-smart-home/node-red-virtual-smart-home`. Node-RED reports
+   that the node types are already registered; that is expected.
+3. Restart Node-RED. Your flows now run on the new package. The old package
+   stays installed and Node-RED logs warnings about it on startup; uninstall
+   it from the command line when convenient (see option A).
 
 After the switch, Node-RED logs a one-time warning about the missing module
 `node-red-contrib-virtual-smart-home`. You can ignore it.
