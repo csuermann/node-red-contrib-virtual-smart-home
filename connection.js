@@ -659,10 +659,8 @@ module.exports = function (RED) {
     }
 
     async checkVersion() {
-      let response
-
       try {
-        response = await axios.get(
+        const response = await axios.get(
           `${
             this.config.backendUrl
           }/check_version?version=${VSH_VERSION}&nr_version=${RED.version()}&thingId=${
@@ -681,8 +679,8 @@ module.exports = function (RED) {
       } catch (error) {
         this.logger('checkVersion() failed', error, 'error')
         throw new Error(
-          `HTTP Error Response: ${response.status || 'n/a'} ${
-            response.statusText || 'n/a'
+          `HTTP Error Response: ${error.response?.status || 'n/a'} ${
+            error.response?.statusText || 'n/a'
           }`
         )
       }
