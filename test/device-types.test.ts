@@ -1,12 +1,11 @@
-'use strict'
-
-const { describe, it } = require('node:test')
-const assert = require('node:assert/strict')
-const {
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import {
   getValidators,
   getDecorator,
   getDefaultState,
-} = require('../device-types')
+} from '../src/lib/device-types'
+import type { Template } from '../src/lib/types'
 
 describe('validators', () => {
   const light = getValidators('COLOR_CHANGING_LIGHT_BULB')
@@ -20,7 +19,7 @@ describe('validators', () => {
   })
 
   it('rejects non-string values for string validators instead of throwing', () => {
-    const cases = [
+    const cases: Array<[Template, string, unknown]> = [
       ['COLOR_CHANGING_LIGHT_BULB', 'powerState', true],
       ['COLOR_CHANGING_LIGHT_BULB', 'lightMode', 1],
       ['LOCK', 'lockState', null],
@@ -126,10 +125,10 @@ describe('getDefaultState', () => {
 
   it('returns independent copies (no shared nested objects)', () => {
     const a = getDefaultState('COLOR_CHANGING_LIGHT_BULB')
-    a.color.hue = 300
+    a.color!.hue = 300
     a.powerState = 'ON'
     const b = getDefaultState('COLOR_CHANGING_LIGHT_BULB')
-    assert.equal(b.color.hue, 60)
+    assert.equal(b.color!.hue, 60)
     assert.equal(b.powerState, 'OFF')
   })
 })
@@ -159,7 +158,7 @@ describe('decorators', () => {
     })
     assert.deepEqual(out.color_rgb, [255, 0, 0])
     assert.equal(out.color_hex, '#FF0000')
-    assert.equal(out.color_xy.length, 2)
+    assert.equal((out.color_xy as number[]).length, 2)
   })
 
   it('diff decorator keeps only attributes relevant to the directive', () => {

@@ -1,8 +1,0 @@
-# npm ignores .gitignore once .npmignore exists, so mirror it here
-.DS_Store
-node_modules*
-test.js
-.vscode/launch.json
-
-# not needed at runtime
-test/

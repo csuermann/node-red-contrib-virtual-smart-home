@@ -1,15 +1,18 @@
-'use strict'
-
-const { describe, it } = require('node:test')
-const assert = require('node:assert/strict')
-const {
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import {
   buildNewStateForDirectiveRequest,
   buildPropertiesFromState,
   annotateChanges,
-} = require('../directives')
-const { getDefaultState } = require('../device-types')
+} from '../src/lib/directives'
+import { getDefaultState } from '../src/lib/device-types'
+import type { DeviceState, DirectiveRequest } from '../src/lib/types'
 
-function request(name, payload = {}, header = {}) {
+function request(
+  name: string,
+  payload: object = {},
+  header: object = {}
+): DirectiveRequest {
   return {
     directive: {
       header: { name, namespace: 'x', payloadVersion: '3', ...header },
@@ -19,7 +22,12 @@ function request(name, payload = {}, header = {}) {
   }
 }
 
-const apply = (name, payload, state, header) =>
+const apply = (
+  name: string,
+  payload: object,
+  state: DeviceState,
+  header?: object
+) =>
   buildNewStateForDirectiveRequest(request(name, payload, header), state)
 
 describe('buildNewStateForDirectiveRequest', () => {
@@ -138,7 +146,7 @@ describe('buildNewStateForDirectiveRequest', () => {
 
   it('SetThermostatMode derives powerState', () => {
     const state = getDefaultState('THERMOSTAT')
-    const mode = (value) =>
+    const mode = (value: string) =>
       apply('SetThermostatMode', { thermostatMode: { value } }, state).powerState
     assert.equal(mode('HEAT'), 'ON')
     assert.equal(mode('OFF'), 'OFF')
@@ -160,10 +168,11 @@ describe('buildPropertiesFromState', () => {
 
   it('reports color only in hsb mode and color temperature only in temp mode', () => {
     const state = getDefaultState('COLOR_CHANGING_LIGHT_BULB')
-    const names = (s) => buildPropertiesFromState(s).map((p) => p.name)
+    const names = (s: DeviceState) =>
+      buildPropertiesFromState(s).map((p) => p.name)
     assert.ok(names(state).includes('colorTemperatureInKelvin'))
     assert.ok(!names(state).includes('color'))
-    const hsb = { ...state, lightMode: 'hsb' }
+    const hsb: DeviceState = { ...state, lightMode: 'hsb' }
     assert.ok(names(hsb).includes('color'))
     assert.ok(!names(hsb).includes('colorTemperatureInKelvin'))
   })
@@ -171,7 +180,7 @@ describe('buildPropertiesFromState', () => {
   it('reports channel as a string', () => {
     const props = buildPropertiesFromState(getDefaultState('ENTERTAINMENT_DEVICE'))
     const channel = props.find((p) => p.name === 'channel')
-    assert.deepEqual(channel.value, { number: '1' })
+    assert.deepEqual(channel?.value, { number: '1' })
   })
 })
 

@@ -1,25 +1,35 @@
-'use strict'
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { createFakeRED, type FakeNodeExtras } from './helpers/fake-red'
+import initVirtualDevice from '../src/virtual-device'
+import type {
+  ConnectionNodeApi,
+  DeviceCallbacks,
+  NodeMessage,
+} from '../src/lib/types'
 
-const { describe, it } = require('node:test')
-const assert = require('node:assert/strict')
-const { createFakeRED } = require('./helpers/fake-red')
+type StateChange = Parameters<
+  ConnectionNodeApi['handleLocalDeviceStateChange']
+>[0]
 
-function setup(deviceConfig = {}) {
-  const stateChanges = []
-  let callbacks
-  const connection = {
+function setup(deviceConfig: Record<string, unknown> = {}) {
+  const stateChanges: StateChange[] = []
+  let callbacks: DeviceCallbacks | undefined
+  const connection: Partial<ConnectionNodeApi> = {
     getLogger: () => () => {},
     registerChildNode: (_id, cbs) => {
       callbacks = cbs
       cbs.setActive(true)
     },
     unregisterChildNode: async () => {},
-    handleLocalDeviceStateChange: (change) => stateChanges.push(change),
+    handleLocalDeviceStateChange: (change) => {
+      stateChanges.push(change)
+    },
   }
   const { RED, types } = createFakeRED({ nodes: { conn1: connection } })
-  require('../virtual-device')(RED)
+  initVirtualDevice(RED)
   const VirtualDevice = types['vsh-virtual-device']
-  const node = new VirtualDevice({
+  const node: FakeNodeExtras = new VirtualDevice({
     id: 'abc123',
     name: 'Lamp',
     template: 'DIMMABLE_LIGHT_BULB',
@@ -28,16 +38,16 @@ function setup(deviceConfig = {}) {
     ...deviceConfig,
   })
 
-  const send = (msg) =>
-    new Promise((resolve, reject) => {
+  const send = (msg: NodeMessage) =>
+    new Promise<void>((resolve, reject) => {
       try {
-        node.emit('input', msg, node.send, resolve)
+        node.emit('input', msg, () => {}, resolve)
       } catch (e) {
         reject(e)
       }
     })
 
-  return { node, send, stateChanges, callbacks: () => callbacks }
+  return { node, send, stateChanges, callbacks: () => callbacks! }
 }
 
 describe('vsh-virtual-device input', () => {
@@ -88,14 +98,15 @@ describe('vsh-virtual-device input', () => {
     const { node, send } = setup({ passthrough: true })
     await send({ topic: 't', payload: { brightness: 10 } })
     assert.equal(node.sent.length, 1)
-    assert.equal(node.sent[0].topic, 't')
-    assert.equal(node.sent[0].payload.brightness, 10)
+    const sent = node.sent[0] as { topic: string; payload: { brightness: number } }
+    assert.equal(sent.topic, 't')
+    assert.equal(sent.payload.brightness, 10)
   })
 
   it('does not share default state between devices', async () => {
     const a = setup({ id: 'dev-a', template: 'COLOR_CHANGING_LIGHT_BULB' })
     const b = setup({ id: 'dev-b', template: 'COLOR_CHANGING_LIGHT_BULB' })
-    a.callbacks().getLocalState().color.hue = 300
-    assert.equal(b.callbacks().getLocalState().color.hue, 60)
+    a.callbacks().getLocalState().color!.hue = 300
+    assert.equal(b.callbacks().getLocalState().color!.hue, 60)
   })
 })

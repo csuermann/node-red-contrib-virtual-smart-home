@@ -1,8 +1,6 @@
-'use strict'
-
-const { describe, it, beforeEach, afterEach, mock } = require('node:test')
-const assert = require('node:assert/strict')
-const throttle = require('../throttle')
+import { describe, it, beforeEach, afterEach, mock } from 'node:test'
+import assert from 'node:assert/strict'
+import { throttle } from '../src/lib/throttle'
 
 describe('throttle', () => {
   beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }))
@@ -44,14 +42,19 @@ describe('throttle', () => {
     mock.timers.tick(5000)
     // leading + one per elapsed window + final trailing
     assert.ok(fn.mock.callCount() <= 4, `called ${fn.mock.callCount()} times`)
-    assert.equal(fn.mock.calls.at(-1).arguments[0], 2900)
+    assert.equal(fn.mock.calls.at(-1)?.arguments[0], 2900)
   })
 
   it('preserves `this`', () => {
-    const obj = {
+    interface Obj {
+      value: number
+      seen: number[]
+      fn: () => void
+    }
+    const obj: Obj = {
       value: 42,
       seen: [],
-      fn: throttle(function () {
+      fn: throttle(function (this: Obj) {
         this.seen.push(this.value)
       }, 1000),
     }

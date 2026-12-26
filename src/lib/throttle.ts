@@ -6,9 +6,12 @@
  *   runs, once, when the cooldown ends (trailing edge).
  * - A single isolated call runs exactly once.
  */
-module.exports = function throttle(func, delay) {
-  let timeoutId = null
-  let pending = null // { context, args } of the latest call during cooldown
+export function throttle<This, Args extends unknown[]>(
+  func: (this: This, ...args: Args) => unknown,
+  delay: number
+): (this: This, ...args: Args) => void {
+  let timeoutId: NodeJS.Timeout | null = null
+  let pending: { context: This; args: Args } | null = null
 
   const startCooldown = () => {
     timeoutId = setTimeout(() => {
@@ -23,7 +26,7 @@ module.exports = function throttle(func, delay) {
     }, delay)
   }
 
-  return function (...args) {
+  return function (this: This, ...args: Args) {
     if (timeoutId) {
       pending = { context: this, args }
       return

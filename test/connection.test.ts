@@ -1,12 +1,18 @@
-'use strict'
+import { describe, it, afterEach, mock } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  createFakeRED,
+  closeNode,
+  type FakeNodeExtras,
+} from './helpers/fake-red'
+import initConnection from '../src/connection'
 
-const { describe, it, afterEach, mock } = require('node:test')
-const assert = require('node:assert/strict')
-const { createFakeRED, closeNode } = require('./helpers/fake-red')
+/** a connection node instance plus the fake runtime's test hooks */
+type TestNode = FakeNodeExtras & Record<string, any>
 
-function createConnectionNode(config = {}) {
+function createConnectionNode(config: Record<string, unknown> = {}): TestNode {
   const { RED, types } = createFakeRED()
-  require('../connection')(RED)
+  initConnection(RED)
   const ConnectionNode = types['vsh-connection']
   const node = new ConnectionNode({
     id: 'conn1',
@@ -20,16 +26,15 @@ function createConnectionNode(config = {}) {
 }
 
 describe('vsh-connection', () => {
-  const openNodes = []
-  const make = (config) => {
+  const openNodes: TestNode[] = []
+  const make = (config: Record<string, unknown> = {}) => {
     const node = createConnectionNode(config)
     openNodes.push(node)
     return node
   }
 
   afterEach(async () => {
-    while (openNodes.length) {
-      const node = openNodes.pop()
+    for (const node of openNodes.splice(0)) {
       if (!node.isClosed) {
         await closeNode(node)
       }
@@ -49,8 +54,9 @@ describe('vsh-connection', () => {
 
     it('serializes Error objects with their message and code', () => {
       const node = make()
-      const err = new Error('connect refused')
-      err.code = 'ECONNREFUSED'
+      const err = Object.assign(new Error('connect refused'), {
+        code: 'ECONNREFUSED',
+      })
       node.logger('MQTT: error', err, 'error')
       assert.deepEqual(node.logs.at(-1), {
         level: 'error',
@@ -88,7 +94,7 @@ describe('vsh-connection', () => {
         throw new Error('kaputt')
       }
       await node.handleMqttMessage('$aws/things/thing-1/shadow/get/accepted', {})
-      const last = node.logs.at(-1)
+      const last = node.logs.at(-1)!
       assert.equal(last.level, 'error')
       assert.match(last.msg, /kaputt/)
     })
@@ -108,10 +114,11 @@ describe('vsh-connection', () => {
 
     it('routes valid directives to the device handler', async () => {
       const node = make()
-      const calls = []
-      node.handleDirectiveFromAlexa = (id, msg) => calls.push(['directive', id])
-      node.handleReportState = (id, msg) => calls.push(['report', id])
-      const directive = (name) => ({ directive: { header: { name } } })
+      const calls: string[][] = []
+      node.handleDirectiveFromAlexa = (id: string) =>
+        calls.push(['directive', id])
+      node.handleReportState = (id: string) => calls.push(['report', id])
+      const directive = (name: string) => ({ directive: { header: { name } } })
       await node.handleMqttMessage(
         'vsh/thing-1/vshd-abc/directive',
         directive('TurnOn')
@@ -164,7 +171,7 @@ describe('vsh-connection', () => {
 
     it('does not connect if closed while the version check was in flight', async () => {
       const node = make()
-      let resolveCheck
+      let resolveCheck: (value: unknown) => void = () => {}
       node.checkVersion = () =>
         new Promise((resolve) => {
           resolveCheck = resolve
@@ -205,7 +212,7 @@ describe('vsh-connection', () => {
   describe('handleRestart', () => {
     it('waits for disconnect() before scheduling the reconnect', async () => {
       const node = make()
-      const order = []
+      const order: string[] = []
       node.disconnect = async () => {
         await new Promise((r) => setTimeout(r, 5))
         order.push('disconnected')
