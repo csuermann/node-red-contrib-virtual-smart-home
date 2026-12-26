@@ -8,7 +8,7 @@
     "dev": "tsx scripts/dev.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "tsx --test test/*.test.ts",
-    "prepack": "tsx scripts/build.ts --release && cp package-lock.json npm-shrinkwrap.json"
+    "prepack": "tsx scripts/build.ts --release && tsx scripts/shrinkwrap.ts"
   },
   "repository": {
     "type": "git",
