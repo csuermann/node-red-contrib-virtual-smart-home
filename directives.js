@@ -135,7 +135,8 @@ const directives = {
       5500, // daylight, daylight white
       7000, // cool, cool white
     ]
-    const newTemp = supportedTemps.find((t) => t < currentTemp) || 1000
+    const newTemp =
+      [...supportedTemps].reverse().find((t) => t < currentTemp) || 1000
     return {
       colorTemperatureInKelvin: newTemp,
       lightMode: 'temp',
@@ -231,6 +232,8 @@ const directives = {
       return {
         percentage: newPercentage,
       }
+    } else {
+      return {}
     }
   },
   SetRangeValue: (request, currentState) => {
@@ -270,7 +273,10 @@ function makeProperty(namespace, name, value, instance = null) {
 function annotateChanges(newProperties, oldProperties) {
   return newProperties.map((newProp) => {
     const foundOldProp = oldProperties.find(
-      (oldProp) => oldProp.namespace === newProp.namespace
+      (oldProp) =>
+        oldProp.namespace === newProp.namespace &&
+        oldProp.name === newProp.name &&
+        oldProp.instance === newProp.instance
     )
 
     newProp['changed'] =
