@@ -23,6 +23,9 @@ const booleanValidator = (val) => {
 }
 
 const powerState = (val) => {
+  if (typeof val !== 'string') {
+    return false
+  }
   val = val.toUpperCase()
 
   const isValid = val == 'ON' || val == 'OFF'
@@ -33,6 +36,9 @@ const powerState = (val) => {
 }
 
 const lockState = (val) => {
+  if (typeof val !== 'string') {
+    return false
+  }
   val = val.toUpperCase()
 
   const isValid = val == 'LOCKED' || val == 'UNLOCKED' || val == 'JAMMED'
@@ -51,6 +57,9 @@ const brightness = (val) => {
 }
 
 const detectionState = (val) => {
+  if (typeof val !== 'string') {
+    return false
+  }
   val = val.toUpperCase()
 
   const isValid = val == 'DETECTED' || val == 'NOT_DETECTED'
@@ -96,7 +105,7 @@ const colorTemperatureInKelvin = (val) => {
 }
 
 const color = (val) => {
-  if (!typeof val == 'object') {
+  if (typeof val !== 'object' || val === null) {
     return false
   }
 
@@ -133,7 +142,7 @@ const color = (val) => {
 }
 
 const color_rgb = (val) => {
-  if (!typeof val == 'array' || val.length !== 3) {
+  if (!Array.isArray(val) || val.length !== 3) {
     return false
   }
 
@@ -149,7 +158,7 @@ const color_rgb = (val) => {
     val[2] <= 255
 
   if (!isValid) {
-    return true
+    return false
   }
 
   const hsb = convert.rgb.hsv(val)
@@ -165,7 +174,7 @@ const color_rgb = (val) => {
 }
 
 const color_cmyk = (val) => {
-  if (!typeof val == 'array' || val.length !== 4) {
+  if (!Array.isArray(val) || val.length !== 4) {
     return false
   }
 
@@ -184,7 +193,7 @@ const color_cmyk = (val) => {
     val[3] <= 100
 
   if (!isValid) {
-    return true
+    return false
   }
 
   const hsb = convert.cmyk.hsv(val)
@@ -219,7 +228,7 @@ const color_hex = (val) => {
 }
 
 const color_xyz = (val) => {
-  if (!typeof val == 'array' || val.length !== 3) {
+  if (!Array.isArray(val) || val.length !== 3) {
     return false
   }
 
@@ -251,7 +260,7 @@ const color_xyz = (val) => {
 }
 
 const color_lab = (val) => {
-  if (!typeof val == 'array' || val.length !== 3) {
+  if (!Array.isArray(val) || val.length !== 3) {
     return false
   }
 
@@ -283,6 +292,9 @@ const color_lab = (val) => {
 }
 
 const input = (val) => {
+  if (typeof val !== 'string') {
+    return false
+  }
   val = val.toUpperCase()
 
   const inputs = [
@@ -335,6 +347,9 @@ const input = (val) => {
 }
 
 const lightMode = (val) => {
+  if (typeof val !== 'string') {
+    return false
+  }
   val = val.toLowerCase()
 
   const isValid = val == 'hsb' || val == 'temp'
@@ -345,6 +360,9 @@ const lightMode = (val) => {
 }
 
 const position = (val) => {
+  if (typeof val !== 'string') {
+    return false
+  }
   val = val.toUpperCase()
 
   const acceptableValues = {
@@ -360,7 +378,7 @@ const position = (val) => {
 
 const temperatureValue = (val) => {
   const floatValue = Number.parseFloat(val)
-  const isValid = floatValue !== NaN
+  const isValid = Number.isFinite(floatValue)
   if (!isValid) {
     return false
   }
@@ -368,6 +386,9 @@ const temperatureValue = (val) => {
 }
 
 const temperatureScale = (val) => {
+  if (typeof val !== 'string') {
+    return false
+  }
   val = val.toUpperCase()
 
   const isValid = val === 'CELSIUS' || val === 'FAHRENHEIT' || val === 'KELVIN'
@@ -378,6 +399,9 @@ const temperatureScale = (val) => {
 }
 
 const thermostatMode = (val) => {
+  if (typeof val !== 'string') {
+    return false
+  }
   val = val.toUpperCase()
 
   const isValid =
@@ -772,10 +796,11 @@ function getDecorator(template, isDiffEnabled) {
 }
 
 function getDefaultState(template) {
-  const defaultState = types[template].defaultState
-  defaultState['template'] = template
-  defaultState['source'] = 'alexa'
-  return defaultState
+  return {
+    ...JSON.parse(JSON.stringify(types[template].defaultState)),
+    template,
+    source: 'alexa',
+  }
 }
 
 module.exports = {

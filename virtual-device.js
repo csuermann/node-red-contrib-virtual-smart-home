@@ -136,6 +136,22 @@ module.exports = function (RED) {
         return
       }
 
+      if (
+        typeof msg.payload !== 'object' ||
+        msg.payload === null ||
+        Array.isArray(msg.payload)
+      ) {
+        logger(
+          `ignoring inbound msg for device ID ${deviceId} because msg.payload is not an object`,
+          null,
+          'warn'
+        )
+        if (done) {
+          done()
+        }
+        return
+      }
+
       const ignoreBecauseOfNameFilter =
         config.filter && msg.payload.name !== config.name
       if (ignoreBecauseOfNameFilter) {
