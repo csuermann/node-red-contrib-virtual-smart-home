@@ -1,6 +1,6 @@
 # Virtual Smart Home (VSH)
 
-**Do stuff in Node-RED with Amazon Alexa – no custom hardware, no separate accounts, no hassle.**
+**Control anything in Node-RED by talking to Alexa.**
 
 **Virtual Smart Home (VSH)** is a powerful Node-RED node that lets you create virtual smart home devices directly on your flow canvas. These devices integrate natively with Amazon Alexa using the [_Virtual Smart Home_ skill](https://www.amazon.com/dp/B08Q7BNKWG), allowing you to control and automate your home like never before.
 

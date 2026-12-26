@@ -2,7 +2,7 @@
   "name": "@virtual-smart-home/node-red-virtual-smart-home",
   "version": "4.0.0",
   "type": "commonjs",
-  "description": "Do stuff in Node-RED with Amazon Alexa - no custom hardware, no separate accounts, no hassle.",
+  "description": "Voice control for Node-RED: say \"Alexa, turn on …\" and your flow runs. Works with lights, blinds, thermostats and more.",
   "scripts": {
     "build": "tsx scripts/build.ts",
     "dev": "tsx scripts/dev.ts",
