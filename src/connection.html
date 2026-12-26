@@ -187,8 +187,24 @@
       $('#error').show()
     }
 
-    async function deleteDevice(thingId, deviceId) {
-      $(`#${deviceId}`).fadeOut()
+    function adjustGroupCount($row, delta) {
+      const $count = $(
+        `#device-list-table .vsh-group-count[data-group="${$row.data('group')}"]`
+      )
+      $count.text(Number($count.text()) + delta)
+    }
+
+    async function deleteDevice($row, { thingId, deviceId, friendlyName }) {
+      if (
+        !confirm(
+          `Remove "${friendlyName}" from Alexa?\n\nAlexa routines and groups that use this device will stop working.`
+        )
+      ) {
+        return
+      }
+
+      $row.fadeOut()
+      adjustGroupCount($row, -1)
       registeredDeviceCount--
 
       if (registeredDeviceCount == 0) {
@@ -206,7 +222,9 @@
 
       if (deleteResult.error) {
         showError('delete failed')
-        $(`#${deviceId}`).fadeIn()
+        $row.fadeIn()
+        adjustGroupCount($row, 1)
+        registeredDeviceCount++
       }
     }
 
@@ -316,44 +334,84 @@
       console.table(registeredDevices)
 
       // show only relevant hints below table
-      if (
-        registeredDevices.some(
-          (d) => d.thingId != $('#node-config-input-thingId').val()
-        )
-      ) {
-        $('#foreign-connection-hint').show()
-      }
-
       if (registeredDevices.some((d) => d.isDuplicate)) {
         $('#duplicates-hint').show()
       }
 
-      $.each(registeredDevices, function (i, item) {
-        let $tr = $('<tr>')
-          .attr('id', item.deviceId)
-          .addClass(
-            item.thingId == $('#node-config-input-thingId').val()
-              ? 'same-thing'
-              : 'other-thing'
+      const ownThingId = $('#node-config-input-thingId').val()
+      const ownDevices = registeredDevices.filter(
+        (d) => d.thingId == ownThingId
+      )
+      const otherDevices = registeredDevices.filter(
+        (d) => d.thingId != ownThingId
+      )
+
+      function appendGroupHeader(group, title, count, description) {
+        $('<tr class="vsh-group-row">')
+          .append(
+            $('<th colspan="3">').append(
+              document.createTextNode(title + ' ('),
+              $('<span class="vsh-group-count">')
+                .attr('data-group', group)
+                .text(count),
+              document.createTextNode(')'),
+              description
+                ? $('<div class="vsh-group-description">').text(description)
+                : null
+            )
           )
+          .appendTo('#device-list-table')
+      }
+
+      function appendDeviceRow(group, item) {
+        const $row = $('<tr>').attr('id', item.deviceId).data('group', group)
+
+        $row
           .append(
             $('<td>').append(
               document.createTextNode(item.friendlyName),
               item.isDuplicate
-                ? $('<i class="is-duplicate fa fa-exclamation-triangle">')
+                ? $(
+                    '<i class="is-duplicate fa fa-exclamation-triangle" title="Another device has the same Device ID">'
+                  )
                 : null
             ),
             $('<td>').text(item.template),
             $('<td>')
               .addClass('action-column')
               .append(
-                $('<i class="fa fa-trash">').on('click', () =>
-                  deleteDevice(item.thingId, item.deviceId)
+                $(
+                  '<button type="button" class="red-ui-button"><i class="fa fa-trash"></i></button>'
                 )
+                  .attr('title', 'Remove from Alexa')
+                  .attr('aria-label', `Remove ${item.friendlyName} from Alexa`)
+                  .on('click', () => deleteDevice($row, item))
               )
           )
           .appendTo('#device-list-table')
-      })
+      }
+
+      appendGroupHeader('own', 'This connection', ownDevices.length)
+      if (ownDevices.length == 0) {
+        $('<tr class="vsh-empty-row">')
+          .append(
+            $('<td colspan="3">').text(
+              'No devices yet. Deploy a flow with virtual device nodes that use this connection.'
+            )
+          )
+          .appendTo('#device-list-table')
+      }
+      ownDevices.forEach((item) => appendDeviceRow('own', item))
+
+      if (otherDevices.length > 0) {
+        appendGroupHeader(
+          'other',
+          'Other connections',
+          otherDevices.length,
+          'Devices of the same Amazon account from other connections, e.g. other Node-RED instances'
+        )
+        otherDevices.forEach((item) => appendDeviceRow('other', item))
+      }
 
       $('#device-list-table').show()
     }
@@ -601,15 +659,24 @@
 
   .vsh-connection-editor #registered-devices td.action-column {
     text-align: center;
+    width: 1%;
+    white-space: nowrap;
   }
 
-  .vsh-connection-editor #registered-devices td.action-column i {
-    cursor: pointer;
+  .vsh-connection-editor #registered-devices .vsh-group-row th {
+    padding-top: 12px;
+    background-color: var(--red-ui-tertiary-background, transparent);
   }
 
-  .vsh-connection-editor #registered-devices .other-thing {
-    /* semi-transparent, so it works on light and dark themes */
-    background-color: rgba(128, 128, 128, 0.25);
+  .vsh-connection-editor #registered-devices .vsh-group-description {
+    font-weight: normal;
+    font-size: 0.9em;
+    color: var(--red-ui-secondary-text-color, inherit);
+  }
+
+  .vsh-connection-editor #registered-devices .vsh-empty-row td {
+    font-style: italic;
+    color: var(--red-ui-secondary-text-color, inherit);
   }
 
   .vsh-connection-editor #registered-devices .is-duplicate {
@@ -905,7 +972,6 @@
           </tr>
         </table>
         <ul id="table-hints">
-          <li id="foreign-connection-hint" hidden>Devices from other connections are shown with a gray background</li>
           <li id="duplicates-hint" hidden><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> Indicates non-unique Device IDs</li>
         </ul>
       </div>
