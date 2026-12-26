@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js 20 or newer (see `.nvmrc`)
+- Node.js 22.9 or newer for `npm run dev` (Node-RED 5); see `.nvmrc`
 - `npm install`
 
 ## Try your changes in Node-RED
@@ -30,7 +30,7 @@ set `vshConnectionShowSettings: true` to show the backend settings in the
 connection node. Delete the directory to start over with a clean instance.
 
 The bundled example flows are available in the editor via
-*Import → Examples → node-red-contrib-virtual-smart-home*.
+*Import → Examples → @virtual-smart-home/node-red-virtual-smart-home*.
 
 Connecting a `vsh-connection` node to Alexa needs a real Amazon account and
 talks to the production VSH backend. Development builds report version `9.9.9`
@@ -64,7 +64,23 @@ CI runs all three on every pull request.
 
 ## Releases
 
-Releases are published automatically by semantic-release when commits land on
-`master`, so use [Conventional Commits](https://www.conventionalcommits.org/)
-(`fix: ...`, `feat: ...`). The `prepack` script builds the package with the
-release version stamped in.
+Releases are published automatically by semantic-release, so use
+[Conventional Commits](https://www.conventionalcommits.org/) (`fix: ...`,
+`feat: ...`). The `prepack` script builds the package with the release
+version stamped in.
+
+There are two release lines:
+
+| Branch   | npm package                                       | Versions | Supports        |
+| -------- | ------------------------------------------------- | -------- | --------------- |
+| `master` | `@virtual-smart-home/node-red-virtual-smart-home` | 5.x+     | Node-RED 4 and 5 |
+| `4.x`    | `node-red-contrib-virtual-smart-home`             | 4.x      | Node-RED 2 to 5  |
+
+`4.x` only gets critical fixes. Both packages register the same node types
+(`vsh-connection`, `vsh-virtual-device`), so users can switch packages without
+changing their flows; see the upgrade section in the readme. Keep the node
+types and the device ID scheme (`vshd-<node id>`) stable on both lines.
+
+The VSH backend sees both lines: `check_version` must accept 4.x and 5.x
+versions, and evaluate `isLatestVersion` per line. Otherwise the editor of the
+other package refuses to link new connections.

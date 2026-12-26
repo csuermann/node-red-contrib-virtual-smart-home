@@ -39,6 +39,8 @@ module.exports = {
   logging: {
     console: { level: 'info', metrics: false, audit: false },
   },
+  // don't ask for telemetry consent on every fresh dev instance
+  telemetry: { enabled: false },
   editorTheme: {
     projects: { enabled: false },
     tours: false,
@@ -88,6 +90,8 @@ function setUpUserDir(): void {
   }
   if (!isLinked) {
     fs.rmSync(link, { recursive: true, force: true })
+    // scoped package names need their @scope directory
+    fs.mkdirSync(path.dirname(link), { recursive: true })
     fs.symlinkSync(ROOT, link, 'junction')
     log(`linked ${PACKAGE_NAME} into ${path.relative(ROOT, USER_DIR)}`)
   }

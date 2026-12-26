@@ -94,11 +94,17 @@ And it works both ways: Send a `msg` into the node to update Alexa with local st
 
 ## 📦 Get Started
 
-Install from the Node-RED palette or via npm:
+Install `@virtual-smart-home/node-red-virtual-smart-home` from the Node-RED palette or via npm:
 
 ```bash
-npm install node-red-contrib-virtual-smart-home
+npm install @virtual-smart-home/node-red-virtual-smart-home
 ```
+
+Requires Node-RED 4 or newer. On older Node-RED versions, keep using
+[`node-red-contrib-virtual-smart-home`](https://www.npmjs.com/package/node-red-contrib-virtual-smart-home).
+
+Already using `node-red-contrib-virtual-smart-home`? See
+[Upgrading from node-red-contrib-virtual-smart-home](#-upgrading-from-node-red-contrib-virtual-smart-home).
 
 Then enable the [_Virtual Smart Home_ Alexa Skill](https://www.amazon.com/dp/B08Q7BNKWG) and link your account.
 
@@ -139,7 +145,7 @@ Get up and running with Virtual Smart Home in just a few minutes.
    Add VSH to your Node-RED environment, either from the Node-RED palette or via npm:
 
    ```bash
-   npm install node-red-contrib-virtual-smart-home
+   npm install @virtual-smart-home/node-red-virtual-smart-home
    ```
 
 2. **Add a Virtual Device**  
@@ -171,6 +177,44 @@ Get up and running with Virtual Smart Home in just a few minutes.
    - Simply delete the virtual device node from your flow.
    - After redeploying, the corresponding Alexa device will be removed automatically.
 
+## 🔄 Upgrading from node-red-contrib-virtual-smart-home
+
+VSH used to be published as `node-red-contrib-virtual-smart-home`. New versions
+are published as `@virtual-smart-home/node-red-virtual-smart-home`, following
+[Node-RED's naming guidelines](https://nodered.org/docs/creating-nodes/packaging#naming).
+The old package only receives critical fixes.
+
+The new package provides the same nodes, so switching keeps your flows, your
+connection (no need to link your Amazon account again) and your devices in
+Alexa (no rediscovery). It requires Node-RED 4 or newer.
+
+The two packages can't be active at the same time. Node-RED's palette manager
+won't remove a package whose nodes are in use, so pick one of these ways:
+
+**Option A: command line** (recommended)
+
+1. Back up your Node-RED user directory (usually `~/.node-red`).
+2. In that directory, run:
+
+   ```bash
+   npm uninstall node-red-contrib-virtual-smart-home
+   npm install @virtual-smart-home/node-red-virtual-smart-home
+   ```
+
+3. Restart Node-RED.
+
+**Option B: Node-RED editor only** (e.g. Docker or Home Assistant)
+
+1. In *Manage palette*, update `node-red-contrib-virtual-smart-home` to the
+   latest version (4.6.0 or newer).
+2. Install `@virtual-smart-home/node-red-virtual-smart-home`. Node-RED reports that the nodes are already registered;
+   that is expected.
+3. Restart Node-RED. The old package stays installed but inactive; you can
+   uninstall it from the command line later.
+
+After the switch, Node-RED logs a one-time warning about the missing module
+`node-red-contrib-virtual-smart-home`. You can ignore it.
+
 ## Docs
 
 Detailed docs are shipped as part of the Node-RED package and available through
@@ -178,14 +222,14 @@ the 'help' panel.
 
 ## Examples
 
-Example flows that illustrate the payload structure and voice invocation phrases can be imported from the Node-RED import menu (Import > Examples > node-red-contrib-virtual-smart-home). They can also be found in the [examples](https://github.com/csuermann/node-red-contrib-virtual-smart-home/tree/master/examples) folder.
+Example flows that illustrate the payload structure and voice invocation phrases can be imported from the Node-RED import menu (Import > Examples > @virtual-smart-home/node-red-virtual-smart-home). They can also be found in the [examples](https://github.com/csuermann/node-red-contrib-virtual-smart-home/tree/master/examples) folder.
 
 ## Share the Love
 
 I dedicated endless hours to this project and really hope it adds value for you! Nothing is more rewarding to me than your feedback. So if you are a happy user, please
 
 - rate the 'virtual smart home' skill on the Alexa skill store
-- rate the 'virtual smart home' [Node-RED package](https://flows.nodered.org/node/node-red-contrib-virtual-smart-home)
+- rate the 'virtual smart home' [Node-RED package](https://flows.nodered.org/node/@virtual-smart-home/node-red-virtual-smart-home)
 - mention this package in your next blog post / podcast / YouTube
 
 **THANK YOU!**
@@ -198,7 +242,7 @@ New versions of VSH are frequently released and it is generally recommended to a
 
 1. Q: Which voice commands can I use to control my devices with Alexa?
 
-   A: Take a look at the [example flows](https://github.com/csuermann/node-red-contrib-virtual-smart-home/tree/master/examples) which you can import from the Node-RED import menu (Import > Examples > node-red-contrib-virtual-smart-home).
+   A: Take a look at the [example flows](https://github.com/csuermann/node-red-contrib-virtual-smart-home/tree/master/examples) which you can import from the Node-RED import menu (Import > Examples > @virtual-smart-home/node-red-virtual-smart-home).
 
    Here are some of the most often used commands:
 
