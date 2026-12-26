@@ -20,6 +20,31 @@ function timeout(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+function stringifyForLog(variable) {
+  if (variable instanceof Error) {
+    const code = variable.code ? ` (code: ${variable.code})` : ''
+    return `${variable.name}: ${variable.message}${code}`
+  }
+  try {
+    return JSON.stringify(variable)
+  } catch (e) {
+    return String(variable)
+  }
+}
+
+function buildLogger(node, isEnabled) {
+  if (!isEnabled) {
+    return (_logMessage, _variable) => {}
+  }
+  return (logMessage, variable = undefined, logLevel = 'log') => {
+    //logLevel: log | warn | error | trace | debug
+    if (variable !== undefined && variable !== null) {
+      logMessage = logMessage + ': ' + stringifyForLog(variable)
+    }
+    node[logLevel](logMessage)
+  }
+}
+
 module.exports = function (RED) {
   RED.httpAdmin.get(
     `/vsh-connection/:nodeId`,
@@ -55,21 +80,15 @@ module.exports = function (RED) {
     }
     jobQueue = []
     jobQueueExecutor = undefined
+    isClosed = false
+    pendingTimers = new Set()
 
     constructor(config) {
       this.config = config
 
       RED.nodes.createNode(this, config)
 
-      this.logger = this.config.debug
-        ? (logMessage, variable = undefined, logLevel = 'log') => {
-            //logLevel: log | warn | error | trace | debug
-            if (variable) {
-              logMessage = logMessage + ': ' + JSON.stringify(variable)
-            }
-            this[logLevel](logMessage)
-          }
-        : (_logMessage, _variable) => {}
+      this.logger = buildLogger(this, this.config.debug)
 
       this.rater = new MsgRateLimiter(this.logger)
 
@@ -78,9 +97,14 @@ module.exports = function (RED) {
       }, 1000)
 
       this.on('close', async (_removed, done) => {
+        this.isClosed = true
+        clearInterval(this.jobQueueExecutor)
+        this.jobQueue = []
+        this.clearPendingTimers()
+
         await this.rater.destroy()
 
-        if (!this.credentials.thingId) {
+        if (!this.credentials?.thingId) {
           this.logger(
             'no thingId present while closing vsh-connection',
             null,
@@ -88,8 +112,6 @@ module.exports = function (RED) {
           )
           return done()
         }
-
-        clearInterval(this.jobQueueExecutor)
 
         try {
           await this.disconnect()
@@ -99,6 +121,37 @@ module.exports = function (RED) {
 
         this.execCallbackForAll('onDisconnect')
         done()
+      })
+    }
+
+    /**
+     * setTimeout() that is automatically cancelled when this node is closed,
+     * so that a redeployed (old) connection node can't reconnect.
+     */
+    setManagedTimeout(fn, ms) {
+      const handle = setTimeout(() => {
+        this.pendingTimers.delete(handle)
+        if (!this.isClosed) {
+          fn()
+        }
+      }, ms)
+      this.pendingTimers.add(handle)
+      return handle
+    }
+
+    clearPendingTimers() {
+      for (const handle of this.pendingTimers) {
+        clearTimeout(handle)
+      }
+      this.pendingTimers.clear()
+    }
+
+    connectAndSubscribeSafely() {
+      return this.connectAndSubscribe().catch((e) => {
+        this.logger('connectAndSubscribe() failed', e, 'error')
+        this.errorCode = 'Connection failed'
+        this.isError = true
+        this.refreshChildrenNodeStatus()
       })
     }
 
@@ -182,7 +235,7 @@ module.exports = function (RED) {
 
       if (Object.keys(this.childNodes).length == 1) {
         //first child node is registering!
-        this.connectAndSubscribe()
+        this.connectAndSubscribeSafely()
       }
 
       const requestConfigJob = () => {
@@ -587,19 +640,19 @@ module.exports = function (RED) {
       this.refreshChildrenNodeStatus()
     }
 
-    handleRestart({ semverExpr }) {
+    async handleRestart({ semverExpr }) {
       if (semverExpr && !semver.satisfies(VSH_VERSION, semverExpr)) {
         return
       }
 
       this.logger('RECEIVED REQUEST TO RESTART VSH...')
 
-      this.disconnect()
+      await this.disconnect()
 
       this.execCallbackForAll('setActive', true)
 
-      setTimeout(() => {
-        this.connectAndSubscribe()
+      this.setManagedTimeout(() => {
+        this.connectAndSubscribeSafely()
         const requestConfigJob = () => {
           if (!this.isSubscribed) {
             return false
@@ -610,7 +663,7 @@ module.exports = function (RED) {
       }, 5000)
     }
 
-    handleKill({ reason, semverExpr }) {
+    async handleKill({ reason, semverExpr }) {
       if (semverExpr && !semver.satisfies(VSH_VERSION, semverExpr)) {
         return
       }
@@ -619,10 +672,13 @@ module.exports = function (RED) {
       this.isKilled = true
       this.killedStatusText = reason ? reason : 'KILLED'
       this.isInitializing = false
-      this.disconnect()
+      await this.disconnect()
     }
 
     handleSetDeviceStatus({ status, color, devices }) {
+      if (!Array.isArray(devices)) {
+        return
+      }
       devices.forEach((deviceId) => {
         this.execCallbackForOne(deviceId, 'setStatus', {
           shape: 'dot',
@@ -632,7 +688,7 @@ module.exports = function (RED) {
       })
     }
 
-    handleService(message) {
+    async handleService(message) {
       switch (message.operation) {
         case 'ping':
           this.handlePing(message)
@@ -641,10 +697,10 @@ module.exports = function (RED) {
           this.handleOverrideConfig(message)
           break
         case 'restart':
-          this.handleRestart(message)
+          await this.handleRestart(message)
           break
         case 'kill':
-          this.handleKill(message)
+          await this.handleKill(message)
           break
         case 'setDeviceStatus':
           this.handleSetDeviceStatus(message)
@@ -708,7 +764,7 @@ module.exports = function (RED) {
     }
 
     async connectAndSubscribe() {
-      if (!this.credentials.server) {
+      if (this.isClosed || !this.credentials?.server) {
         return
       }
 
@@ -741,9 +797,14 @@ module.exports = function (RED) {
         this.refreshChildrenNodeStatus()
 
         //retry again in 30s:
-        setTimeout(() => this.connectAndSubscribe(), 30_000)
+        this.setManagedTimeout(() => this.connectAndSubscribeSafely(), 30_000)
 
         return this.logger(`version check failed! ${e.message}`, null, 'error')
+      }
+
+      if (this.isClosed) {
+        // node was closed while the version check was in flight
+        return
       }
 
       this.isDisconnecting = false
@@ -815,43 +876,15 @@ module.exports = function (RED) {
       })
 
       this.mqttClient.on('message', (topic, message) => {
-        this.logger(`MQTT: message received on topic ${topic}`, message)
-        this.stats.inboundMsgCount++
-        switch (topic) {
-          case `$aws/things/${this.credentials.thingId}/shadow/get/accepted`:
-            this.handleGetAccepted(message)
-            break
-          case `vsh/service`:
-          case `vsh/version/${VSH_VERSION}/service`:
-          case `vsh/${this.credentials.thingId}/service`:
-            this.handleService(message)
-            break
-          default:
-            const match = topic.match(/vshd-[^\/]+/)
-            if (match) {
-              const deviceId = match[0]
+        this.handleMqttMessage(topic, message)
+      })
 
-              if (topic.includes('/directive')) {
-                if (message.directive.header.name == 'ReportState') {
-                  this.handleReportState(deviceId, message)
-                } else {
-                  this.handleDirectiveFromAlexa(deviceId, message)
-                }
-              } else {
-                this.logger(
-                  'received device-related message that is not supported yet!',
-                  { topic, message },
-                  'warn'
-                )
-              }
-            } else {
-              this.logger(
-                'received thing-related message that is not supported yet!',
-                { topic, message },
-                'warn'
-              )
-            }
-        }
+      this.mqttClient.on('invalidMessage', (topic, rawMessage) => {
+        this.logger(
+          `MQTT: ignoring non-JSON message on topic ${topic}`,
+          rawMessage,
+          'warn'
+        )
       })
 
       this.mqttClient.on('subscribed', (_subscriptions) => {
@@ -863,6 +896,64 @@ module.exports = function (RED) {
       )
 
       this.mqttClient.connect()
+    }
+
+    async handleMqttMessage(topic, message) {
+      this.logger(`MQTT: message received on topic ${topic}`, message)
+      this.stats.inboundMsgCount++
+
+      try {
+        switch (topic) {
+          case `$aws/things/${this.credentials.thingId}/shadow/get/accepted`:
+            this.handleGetAccepted(message)
+            break
+          case `vsh/service`:
+          case `vsh/version/${VSH_VERSION}/service`:
+          case `vsh/${this.credentials.thingId}/service`:
+            await this.handleService(message)
+            break
+          default:
+            const match = topic.match(/vshd-[^\/]+/)
+            if (!match) {
+              this.logger(
+                'received thing-related message that is not supported yet!',
+                { topic, message },
+                'warn'
+              )
+              break
+            }
+
+            const deviceId = match[0]
+
+            if (!topic.includes('/directive')) {
+              this.logger(
+                'received device-related message that is not supported yet!',
+                { topic, message },
+                'warn'
+              )
+              break
+            }
+
+            const directiveName = message?.directive?.header?.name
+
+            if (!directiveName) {
+              this.logger(
+                'ignoring malformed directive',
+                { topic, message },
+                'warn'
+              )
+              break
+            }
+
+            if (directiveName == 'ReportState') {
+              this.handleReportState(deviceId, message)
+            } else {
+              this.handleDirectiveFromAlexa(deviceId, message)
+            }
+        }
+      } catch (e) {
+        this.logger(`failed to handle message on topic ${topic}`, e, 'error')
+      }
     }
 
     async disconnect() {

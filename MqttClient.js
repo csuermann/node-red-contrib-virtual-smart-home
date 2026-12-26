@@ -48,15 +48,18 @@ class MqttClient extends EventEmitter {
     })
 
     this.client.on('message', (topic, message, _packet) => {
-      const parsedMsg = JSON.parse(message.toString())
-      //console.log('EVENT message', topic, parsedMsg)
+      const parsedMsg = MqttClient.parseMessage(message)
+      if (parsedMsg === undefined) {
+        this.emit('invalidMessage', topic, message.toString())
+        return
+      }
       this.emit('message', topic, parsedMsg)
     })
   }
 
   async end() {
     try {
-      return this.client.endAsync()
+      return await this.client.endAsync()
     } catch (err) {
       return false
     }
@@ -96,6 +99,18 @@ class MqttClient extends EventEmitter {
         }
       })
     })
+  }
+
+  /**
+   * Parses an MQTT payload as JSON. Returns undefined instead of throwing
+   * so that a malformed message can't crash the Node-RED runtime.
+   */
+  static parseMessage(message) {
+    try {
+      return JSON.parse(message.toString())
+    } catch (err) {
+      return undefined
+    }
   }
 
   isConnected() {

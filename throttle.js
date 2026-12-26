@@ -1,24 +1,35 @@
-module.exports = function (func, delay) {
-  let timeoutId
+/**
+ * Returns a throttled version of `func` that runs at most once per `delay` ms.
+ *
+ * - The first call runs immediately (leading edge).
+ * - Calls made during the cooldown are collapsed: only the most recent one
+ *   runs, once, when the cooldown ends (trailing edge).
+ * - A single isolated call runs exactly once.
+ */
+module.exports = function throttle(func, delay) {
+  let timeoutId = null
+  let pending = null // { context, args } of the latest call during cooldown
 
-  return function () {
-    const context = this
-    const args = arguments
-
-    // If there is a scheduled execution, cancel it
-    if (timeoutId) {
-      clearTimeout(timeoutId)
-    }
-
-    // Immediately execute the function for the first invocation
-    if (!timeoutId) {
-      func.apply(context, args)
-    }
-
-    // Schedule the next execution after the specified delay
+  const startCooldown = () => {
     timeoutId = setTimeout(() => {
-      timeoutId = null // Reset timeoutId after the delay
-      func.apply(context, args)
+      if (pending) {
+        const { context, args } = pending
+        pending = null
+        func.apply(context, args)
+        startCooldown()
+      } else {
+        timeoutId = null
+      }
     }, delay)
+  }
+
+  return function (...args) {
+    if (timeoutId) {
+      pending = { context: this, args }
+      return
+    }
+
+    func.apply(this, args)
+    startCooldown()
   }
 }
