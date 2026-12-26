@@ -2,3 +2,9 @@
 node_modules*
 test.js
 .vscode/launch.json
+
+# build output
+dist/
+
+# local Node-RED instance created by `npm run dev`
+.node-red-dev/

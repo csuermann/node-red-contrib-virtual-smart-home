@@ -35,17 +35,8 @@
     }
 
     async function getInstalledVshVersion() {
-      const response = await fetch(
-        './icons/node-red-contrib-virtual-smart-home/version.txt',
-        {
-          method: 'GET',
-          mode: 'cors',
-          cache: 'no-cache',
-          credentials: 'same-origin',
-        }
-      )
-
-      return (await response.text()).trim()
+      // registered by the runtime, see src/connection.ts
+      return RED.settings.vshConnectionVersion
     }
 
     async function execDeleteRequest(url, headers = {}, data = {}) {
@@ -196,8 +187,24 @@
       $('#error').show()
     }
 
-    async function deleteDevice(thingId, deviceId) {
-      $(`#${deviceId}`).fadeOut()
+    function adjustGroupCount($row, delta) {
+      const $count = $(
+        `#device-list-table .vsh-group-count[data-group="${$row.data('group')}"]`
+      )
+      $count.text(Number($count.text()) + delta)
+    }
+
+    async function deleteDevice($row, { thingId, deviceId, friendlyName }) {
+      if (
+        !confirm(
+          `Remove "${friendlyName}" from Alexa?\n\nAlexa routines and groups that use this device will stop working.`
+        )
+      ) {
+        return
+      }
+
+      $row.fadeOut()
+      adjustGroupCount($row, -1)
       registeredDeviceCount--
 
       if (registeredDeviceCount == 0) {
@@ -215,7 +222,9 @@
 
       if (deleteResult.error) {
         showError('delete failed')
-        $(`#${deviceId}`).fadeIn()
+        $row.fadeIn()
+        adjustGroupCount($row, 1)
+        registeredDeviceCount++
       }
     }
 
@@ -325,44 +334,84 @@
       console.table(registeredDevices)
 
       // show only relevant hints below table
-      if (
-        registeredDevices.some(
-          (d) => d.thingId != $('#node-config-input-thingId').val()
-        )
-      ) {
-        $('#foreign-connection-hint').show()
-      }
-
       if (registeredDevices.some((d) => d.isDuplicate)) {
         $('#duplicates-hint').show()
       }
 
-      $.each(registeredDevices, function (i, item) {
-        let $tr = $('<tr>')
-          .attr('id', item.deviceId)
-          .addClass(
-            item.thingId == $('#node-config-input-thingId').val()
-              ? 'same-thing'
-              : 'other-thing'
+      const ownThingId = $('#node-config-input-thingId').val()
+      const ownDevices = registeredDevices.filter(
+        (d) => d.thingId == ownThingId
+      )
+      const otherDevices = registeredDevices.filter(
+        (d) => d.thingId != ownThingId
+      )
+
+      function appendGroupHeader(group, title, count, description) {
+        $('<tr class="vsh-group-row">')
+          .append(
+            $('<th colspan="3">').append(
+              document.createTextNode(title + ' ('),
+              $('<span class="vsh-group-count">')
+                .attr('data-group', group)
+                .text(count),
+              document.createTextNode(')'),
+              description
+                ? $('<div class="vsh-group-description">').text(description)
+                : null
+            )
           )
+          .appendTo('#device-list-table')
+      }
+
+      function appendDeviceRow(group, item) {
+        const $row = $('<tr>').attr('id', item.deviceId).data('group', group)
+
+        $row
           .append(
             $('<td>').append(
               document.createTextNode(item.friendlyName),
               item.isDuplicate
-                ? $('<i class="is-duplicate fa fa-exclamation-triangle">')
+                ? $(
+                    '<i class="is-duplicate fa fa-exclamation-triangle" title="Another device has the same Device ID">'
+                  )
                 : null
             ),
             $('<td>').text(item.template),
             $('<td>')
               .addClass('action-column')
               .append(
-                $('<i class="fa fa-trash">').on('click', () =>
-                  deleteDevice(item.thingId, item.deviceId)
+                $(
+                  '<button type="button" class="red-ui-button"><i class="fa fa-trash"></i></button>'
                 )
+                  .attr('title', 'Remove from Alexa')
+                  .attr('aria-label', `Remove ${item.friendlyName} from Alexa`)
+                  .on('click', () => deleteDevice($row, item))
               )
           )
           .appendTo('#device-list-table')
-      })
+      }
+
+      appendGroupHeader('own', 'This connection', ownDevices.length)
+      if (ownDevices.length == 0) {
+        $('<tr class="vsh-empty-row">')
+          .append(
+            $('<td colspan="3">').text(
+              'No devices yet. Deploy a flow with virtual device nodes that use this connection.'
+            )
+          )
+          .appendTo('#device-list-table')
+      }
+      ownDevices.forEach((item) => appendDeviceRow('own', item))
+
+      if (otherDevices.length > 0) {
+        appendGroupHeader(
+          'other',
+          'Other connections',
+          otherDevices.length,
+          'Devices of the same Amazon account from other connections, e.g. other Node-RED instances'
+        )
+        otherDevices.forEach((item) => appendDeviceRow('other', item))
+      }
 
       $('#device-list-table').show()
     }
@@ -375,7 +424,7 @@
 
     async function oneditprepare() {
       if (RED.settings.vshConnectionShowSettings) {
-        $('.hidden').show()
+        $('.vsh-connection-editor .vsh-hidden').show()
       }
 
       $('#node-config-input-backendUrl').val(getBackendUrl())
@@ -490,7 +539,7 @@
       } else {
         $('#provisioned').show()
         if (RED.settings.vshConnectionShowSettings) {
-          $('.hidden').show()
+          $('.vsh-connection-editor .vsh-hidden').show()
         }
         await displayPlanInfo()
         await displayRegisteredDevices()
@@ -541,35 +590,35 @@
 </script>
 
 <style>
-  #provisioned,
-  #manage-subscription,
-  #buy-subscription,
-  #registered-devices,
-  #device-list-table,
-  #loading-failed,
-  #device-code,
-  #backendUrlAndLwaClientId,
-  #empty,
-  #error {
+  .vsh-connection-editor #provisioned,
+  .vsh-connection-editor #manage-subscription,
+  .vsh-connection-editor #buy-subscription,
+  .vsh-connection-editor #registered-devices,
+  .vsh-connection-editor #device-list-table,
+  .vsh-connection-editor #loading-failed,
+  .vsh-connection-editor #device-code,
+  .vsh-connection-editor #backendUrlAndLwaClientId,
+  .vsh-connection-editor #empty,
+  .vsh-connection-editor #error {
     display: none;
   }
 
-  .hidden {
+  .vsh-connection-editor .vsh-hidden {
     display: none;
   }
 
-  #registered-devices > #loading-failed {
-    color: red;
+  .vsh-connection-editor #registered-devices > #loading-failed {
+    color: var(--red-ui-text-color-error, red);
   }
 
-  #device-code,
-  #error {
+  .vsh-connection-editor #device-code,
+  .vsh-connection-editor #error {
     padding: 10px;
     text-align: center;
-    border: 3px red dashed;
+    border: 3px var(--red-ui-border-color-error, red) dashed;
   }
 
-  .subscription a {
+  .vsh-connection-editor .subscription a {
     color: white;
     background-color: #00691c;
     border: 1px solid;
@@ -577,72 +626,82 @@
     padding: 8px;
   }
 
-  .subscription a:hover,
-  .subscription a:focus {
+  .vsh-connection-editor .subscription a:hover,
+  .vsh-connection-editor .subscription a:focus {
     background-color: #015217;
     color: white;
   }
 
-  #provisioned h1,
-  #registered-devices h1,
-  .subscription > h1 {
+  .vsh-connection-editor #provisioned h1,
+  .vsh-connection-editor #registered-devices h1,
+  .vsh-connection-editor .subscription > h1 {
     font-size: 1.5em;
     margin-top: 30px;
   }
 
-  .subscription > h2 {
+  .vsh-connection-editor .subscription > h2 {
     font-size: 1.2em;
     margin-top: 20px;
   }
 
-  #registered-devices table {
+  .vsh-connection-editor #registered-devices table {
     border-collapse: collapse;
     width: 100%;
   }
 
-  #registered-devices table,
-  #registered-devices th,
-  #registered-devices td {
-    border: 1px solid black;
+  .vsh-connection-editor #registered-devices table,
+  .vsh-connection-editor #registered-devices th,
+  .vsh-connection-editor #registered-devices td {
+    border: 1px solid var(--red-ui-tertiary-border-color, black);
     padding: 5px;
     text-align: left;
   }
 
-  #registered-devices td.action-column {
+  .vsh-connection-editor #registered-devices td.action-column {
     text-align: center;
+    width: 1%;
+    white-space: nowrap;
   }
 
-  #registered-devices td.action-column i {
-    cursor: pointer;
+  .vsh-connection-editor #registered-devices .vsh-group-row th {
+    padding-top: 12px;
+    background-color: var(--red-ui-tertiary-background, transparent);
   }
 
-  #registered-devices .other-thing {
-    background-color: rgb(211, 211, 211);
+  .vsh-connection-editor #registered-devices .vsh-group-description {
+    font-weight: normal;
+    font-size: 0.9em;
+    color: var(--red-ui-secondary-text-color, inherit);
   }
 
-  #registered-devices .is-duplicate {
+  .vsh-connection-editor #registered-devices .vsh-empty-row td {
+    font-style: italic;
+    color: var(--red-ui-secondary-text-color, inherit);
+  }
+
+  .vsh-connection-editor #registered-devices .is-duplicate {
     padding-left: 10px;
-    color: red;
+    color: var(--red-ui-text-color-error, red);
   }
 
-  #table-hints {
+  .vsh-connection-editor #table-hints {
     font-size: 0.8em;
     margin-top: 10px;
     margin-bottom: 0;
   }
 
-  #user-code {
+  .vsh-connection-editor #user-code {
     font-family: 'Courier New', Courier, monospace;
     font-size: 140%;
     font-weight: bold;
-    color: #3737bd;
+    color: var(--red-ui-text-color-link, #3737bd);
   }
 
-  #device-code a {
+  .vsh-connection-editor #device-code a {
     text-decoration: underline !important;
   }
 
-  #device-code .step {
+  .vsh-connection-editor #device-code .step {
     height: 25px;
     width: 25px;
     line-height: 25px;
@@ -654,267 +713,268 @@
 </style>
 
 <script type="text/html" data-template-name="vsh-connection">
-  <div class="form-row">
-    <label for="node-config-input-name"><i class="fa fa-tag"></i> Name</label>
-    <input type="text" id="node-config-input-name" placeholder="Name" />
-  </div>
-
-  <div id="backendUrlAndLwaClientId">
-    <div class="form-row hidden">
-      <label for="node-config-input-backendUrl"
-        ><i class="fa fa-server"></i> Backend URL</label
-      >
-      <input
-        type="text"
-        id="node-config-input-backendUrl"
-        placeholder="Backend URL"
-      />
-    </div>
-    <div class="form-row hidden">
-      <label for="node-config-input-lwaClientId"
-        ><i class="fa fa-amazon"></i> LWA Client Id</label
-      >
-      <input
-        type="text"
-        id="node-config-input-lwaClientId"
-        placeholder="LWA Client Id"
-      />
-    </div>
-  </div>
-
-  <div id="error">
-    <h1>ERROR</h1>
-    <span id="error-msg">ERROR-MSG</span>
-  </div>
-
-  <div id="device-code">
-    <h1>Account Linking</h1>
-    <p style="color:darkorange; font-weight:bold;">
-      If you already created a connection for your Amazon account, please reuse
-      that connection instead of creating another one!
-    </p>
-    <p>
-      Follow these steps to link this connection to the <i>same</i> Amazon Alexa
-      account that was used to activate the 'virtual smart home' skill.
-    </p>
-
-    <p>
-      <span class="step">1</span>
-      <br />
-      Go to
-      <a id="verification-uri" href="" target="_blank">VERIFICATION_URI</a>
-    </p>
-    <p>
-      <span class="step">2</span>
-      <br />
-      Enter this code (after logging in)
-      <br />
-      <span id="user-code">USER_CODE</span>
-    </p>
-    <p>
-      <span class="step">3</span>
-      <br />
-      Wait for your account details to appear here (&lt;<span
-        id="refresh-interval"
-        >REFRESH-INTERVAL</span
-      >
-      sec)
-    </p>
-    <p>
-      <span class="step">4</span>
-      <br />
-      Close this dialog by clicking the &quot;Add&quot; / &quot;Update&quot;
-      button
-    </p>
-  </div>
-
-  <div id="provisioned">
-    <h1>Connection Details</h1>
+  <div class="vsh-connection-editor">
     <div class="form-row">
-      <label for="node-config-input-email"
-        ><i class="fa fa-amazon"></i> Account</label
-      >
-      <input
-        type="text"
-        id="node-config-input-email"
-        readonly
-        placeholder="Email"
-      />
+      <label for="node-config-input-name"><i class="fa fa-tag"></i> Name</label>
+      <input type="text" id="node-config-input-name" placeholder="Name" />
     </div>
 
-    <div class="form-row hidden">
-      <label for="node-config-input-vshJwt"
-        ><i class="fa fa-ticket"></i> VSH JWT</label
-      >
-      <input
-        type="text"
-        id="node-config-input-vshJwt"
-        readonly
-        placeholder="VSH JWT"
-      />
-    </div>
-    <div class="form-row hidden">
-      <label for="node-config-input-accessToken"
-        ><i class="fa fa-ticket"></i> Access Token</label
-      >
-      <input
-        type="text"
-        id="node-config-input-accessToken"
-        readonly
-        placeholder="Access Token"
-      />
-    </div>
-    <div class="form-row hidden">
-      <label for="node-config-input-accessTokenExpiry"
-        ><i class="fa fa-clock-o"></i> Token Expiry</label
-      >
-      <input
-        type="text"
-        id="node-config-input-accessTokenExpiry"
-        readonly
-        placeholder="Access Token Expiry"
-      />
+    <div id="backendUrlAndLwaClientId">
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-backendUrl"
+          ><i class="fa fa-server"></i> Backend URL</label
+        >
+        <input
+          type="text"
+          id="node-config-input-backendUrl"
+          placeholder="Backend URL"
+        />
+      </div>
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-lwaClientId"
+          ><i class="fa fa-amazon"></i> LWA Client Id</label
+        >
+        <input
+          type="text"
+          id="node-config-input-lwaClientId"
+          placeholder="LWA Client Id"
+        />
+      </div>
     </div>
 
-    <div class="form-row hidden">
-      <label for="node-config-input-refreshToken"
-        ><i class="fa fa-refresh"></i> Refresh Token</label
-      >
-      <input
-        type="text"
-        id="node-config-input-refreshToken"
-        readonly
-        placeholder="Refresh Token"
-      />
+    <div id="error">
+      <h1>ERROR</h1>
+      <span id="error-msg">ERROR-MSG</span>
     </div>
 
-    <div class="form-row hidden">
-      <label for="node-config-input-server"
-        ><i class="fa fa-server"></i> Server</label
-      >
-      <input
-        type="text"
-        id="node-config-input-server"
-        readonly
-        placeholder="Server"
-      />
+    <div id="device-code">
+      <h1>Account Linking</h1>
+      <p style="color:darkorange; font-weight:bold;">
+        If you already created a connection for your Amazon account, please reuse
+        that connection instead of creating another one!
+      </p>
+      <p>
+        Follow these steps to link this connection to the <i>same</i> Amazon Alexa
+        account that was used to activate the 'virtual smart home' skill.
+      </p>
+
+      <p>
+        <span class="step">1</span>
+        <br />
+        Go to
+        <a id="verification-uri" href="" target="_blank">VERIFICATION_URI</a>
+      </p>
+      <p>
+        <span class="step">2</span>
+        <br />
+        Enter this code (after logging in)
+        <br />
+        <span id="user-code">USER_CODE</span>
+      </p>
+      <p>
+        <span class="step">3</span>
+        <br />
+        Wait for your account details to appear here (&lt;<span
+          id="refresh-interval"
+          >REFRESH-INTERVAL</span
+        >
+        sec)
+      </p>
+      <p>
+        <span class="step">4</span>
+        <br />
+        Close this dialog by clicking the &quot;Add&quot; / &quot;Update&quot;
+        button
+      </p>
     </div>
 
-    <div class="form-row hidden">
-      <label for="node-config-input-port"
-        ><i class="fa fa-building"></i> Port</label
-      >
-      <input
-        type="text"
-        id="node-config-input-port"
-        readonly
-        placeholder="Port"
-      />
+    <div id="provisioned">
+      <h1>Connection Details</h1>
+      <div class="form-row">
+        <label for="node-config-input-email"
+          ><i class="fa fa-amazon"></i> Account</label
+        >
+        <input
+          type="text"
+          id="node-config-input-email"
+          readonly
+          placeholder="Email"
+        />
+      </div>
+
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-vshJwt"
+          ><i class="fa fa-ticket"></i> VSH JWT</label
+        >
+        <input
+          type="text"
+          id="node-config-input-vshJwt"
+          readonly
+          placeholder="VSH JWT"
+        />
+      </div>
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-accessToken"
+          ><i class="fa fa-ticket"></i> Access Token</label
+        >
+        <input
+          type="text"
+          id="node-config-input-accessToken"
+          readonly
+          placeholder="Access Token"
+        />
+      </div>
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-accessTokenExpiry"
+          ><i class="fa fa-clock-o"></i> Token Expiry</label
+        >
+        <input
+          type="text"
+          id="node-config-input-accessTokenExpiry"
+          readonly
+          placeholder="Access Token Expiry"
+        />
+      </div>
+
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-refreshToken"
+          ><i class="fa fa-refresh"></i> Refresh Token</label
+        >
+        <input
+          type="text"
+          id="node-config-input-refreshToken"
+          readonly
+          placeholder="Refresh Token"
+        />
+      </div>
+
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-server"
+          ><i class="fa fa-server"></i> Server</label
+        >
+        <input
+          type="text"
+          id="node-config-input-server"
+          readonly
+          placeholder="Server"
+        />
+      </div>
+
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-port"
+          ><i class="fa fa-building"></i> Port</label
+        >
+        <input
+          type="text"
+          id="node-config-input-port"
+          readonly
+          placeholder="Port"
+        />
+      </div>
+
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-cert"
+          ><i class="fa fa-certificate"></i> Certificate</label
+        >
+        <input
+          type="text"
+          id="node-config-input-cert"
+          readonly
+          placeholder="Certificate"
+        />
+      </div>
+
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-privateKey"
+          ><i class="fa fa-key"></i> Private Key</label
+        >
+        <input
+          type="text"
+          id="node-config-input-privateKey"
+          readonly
+          placeholder="Private Key"
+        />
+      </div>
+
+      <div class="form-row vsh-hidden">
+        <label for="node-config-input-caCert"
+          ><i class="fa fa-certificate"></i> CA Certificate</label
+        >
+        <input
+          type="text"
+          id="node-config-input-caCert"
+          readonly
+          placeholder="CA Certificate"
+        />
+      </div>
+
+      <div class="form-row">
+        <label for="node-config-input-thingId"
+          ><i class="fa fa-hashtag"></i> Thing ID</label
+        >
+        <input
+          type="text"
+          id="node-config-input-thingId"
+          readonly
+          placeholder="Thing ID"
+        />
+      </div>
+
+      <div class="form-row">
+        <label for="node-config-input-debug"
+          ><i class="fa fa-bug"></i> Debug</label
+        >
+        <input
+          type="checkbox"
+          id="node-config-input-debug"
+          style="display:inline-block;width:22px;vertical-align:top;"
+          autocomplete="off"
+        />
+      </div>
     </div>
 
-    <div class="form-row hidden">
-      <label for="node-config-input-cert"
-        ><i class="fa fa-certificate"></i> Certificate</label
-      >
-      <input
-        type="text"
-        id="node-config-input-cert"
-        readonly
-        placeholder="Certificate"
-      />
+    <div id="manage-subscription" class="subscription">
+      <h1>Subscription</h1>
+      <p>Your current plan: <b class="current-plan-name">{CURRENT-PLAN-NAME}</b></p>
+      <p>
+        <a id="btn-manage-subscription" href="" target="_blank">manage subscription</a>
+      </p>
     </div>
 
-    <div class="form-row hidden">
-      <label for="node-config-input-privateKey"
-        ><i class="fa fa-key"></i> Private Key</label
-      >
-      <input
-        type="text"
-        id="node-config-input-privateKey"
-        readonly
-        placeholder="Private Key"
-      />
+    <div id="buy-subscription" class="subscription">
+      <h1>Subscription</h1>
+      <p>Your current plan: <b class="current-plan-name">{CURRENT-PLAN-NAME}</b></p>
+      <h2>Upgrade to <span id="plan-name">VSH Premium</span>!</h2>
+      <p>
+        <ul id="plan-features">
+          <!-- <li> elements are dynamically put here -->
+        </ul>
+      </p>
+      <p>
+        Subscribe for <a id="vsh-pro-yearly" href="" target="_blank">XX EUR per year</a> or <a id="vsh-pro-monthly" href="" target="_blank">X.XX EUR per month</a>
+      </p>
     </div>
 
-    <div class="form-row hidden">
-      <label for="node-config-input-caCert"
-        ><i class="fa fa-certificate"></i> CA Certificate</label
-      >
-      <input
-        type="text"
-        id="node-config-input-caCert"
-        readonly
-        placeholder="CA Certificate"
-      />
-    </div>
-
-    <div class="form-row">
-      <label for="node-config-input-thingId"
-        ><i class="fa fa-hashtag"></i> Thing ID</label
-      >
-      <input
-        type="text"
-        id="node-config-input-thingId"
-        readonly
-        placeholder="Thing ID"
-      />
-    </div>
-
-    <div class="form-row">
-      <label for="node-config-input-debug"
-        ><i class="fa fa-bug"></i> Debug</label
-      >
-      <input
-        type="checkbox"
-        id="node-config-input-debug"
-        style="display:inline-block;width:22px;vertical-align:top;"
-        autocomplete="off"
-      />
-    </div>
-  </div>
-
-  <div id="manage-subscription" class="subscription">
-    <h1>Subscription</h1>
-    <p>Your current plan: <b class="current-plan-name">{CURRENT-PLAN-NAME}</b></p>
-    <p>
-      <a id="btn-manage-subscription" href="" target="_blank">manage subscription</a>
-    </p>
-  </div>
-
-  <div id="buy-subscription" class="subscription">
-    <h1>Subscription</h1>
-    <p>Your current plan: <b class="current-plan-name">{CURRENT-PLAN-NAME}</b></p>
-    <h2>Upgrade to <span id="plan-name">VSH Premium</span>!</h2>
-    <p>
-      <ul id="plan-features">
-        <!-- <li> elements are dynamically put here -->
-      </ul>
-    </p>
-    <p>
-      Subscribe for <a id="vsh-pro-yearly" href="" target="_blank">XX EUR per year</a> or <a id="vsh-pro-monthly" href="" target="_blank">X.XX EUR per month</a>
-    </p>
-  </div>
-
-  <div id="registered-devices">
-    <h1>Registered Devices</h1>
-    <p>The <span class="current-plan-name">{CURRENT-PLAN-NAME}</span> plan allows up to <span id="allowed-device-count">?</span> devices</p>
-    <div id="loading">...loading...</div>
-    <div id="loading-failed">Loading device list failed!</div>
-    <div id="empty">
-      There are currently no devices registered for this account
-    </div>
-    <div>
-      <table id="device-list-table">
-        <tr>
-          <th style="width: 45%">Name</th>
-          <th style="width: 45%">Type</th>
-          <th>&nbsp;</th>
-        </tr>
-      </table>
-      <ul id="table-hints">
-        <li id="foreign-connection-hint" hidden>Devices from other connections are shown with a gray background</li>
-        <li id="duplicates-hint" hidden><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> Indicates non-unique Device IDs</li>
-      </ul>
+    <div id="registered-devices">
+      <h1>Registered Devices</h1>
+      <p>The <span class="current-plan-name">{CURRENT-PLAN-NAME}</span> plan allows up to <span id="allowed-device-count">?</span> devices</p>
+      <div id="loading">...loading...</div>
+      <div id="loading-failed">Loading device list failed!</div>
+      <div id="empty">
+        There are currently no devices registered for this account
+      </div>
+      <div>
+        <table id="device-list-table">
+          <tr>
+            <th style="width: 45%">Name</th>
+            <th style="width: 45%">Type</th>
+            <th>&nbsp;</th>
+          </tr>
+        </table>
+        <ul id="table-hints">
+          <li id="duplicates-hint" hidden><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> Indicates non-unique Device IDs</li>
+        </ul>
+      </div>
     </div>
   </div>
 </script>

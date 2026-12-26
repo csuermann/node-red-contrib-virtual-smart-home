@@ -1,0 +1,6 @@
+{
+  "branches": [
+    { "name": "4.x", "range": "4.x", "channel": false },
+    "master"
+  ]
+}

@@ -1,251 +1,230 @@
-'use strict'
+import deepEql from 'deep-eql'
+import type {
+  AlexaProperty,
+  DeviceState,
+  DirectiveRequest,
+  StateUpdate,
+} from './types'
 
-const deepEql = require('deep-eql')
+type DirectiveHandler = (
+  request: DirectiveRequest,
+  currentState: DeviceState
+) => StateUpdate
 
-const directives = {
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max)
+
+// warm white -> cool white
+const SUPPORTED_COLOR_TEMPERATURES = [
+  2200, // warm, warm white
+  2700, // incandescent, soft white
+  4000, // white
+  5500, // daylight, daylight white
+  7000, // cool, cool white
+]
+
+const keepState: DirectiveHandler = (_request, currentState) => currentState
+
+const directives: Record<string, DirectiveHandler> = {
   TurnOn: (_request, currentState) => {
-    const newState = { powerState: 'ON' }
+    const newState: StateUpdate = { powerState: 'ON' }
 
     if (
       currentState.template === 'COLOR_CHANGING_LIGHT_BULB' ||
       currentState.template === 'DIMMABLE_LIGHT_BULB' ||
       currentState.template === 'DIMMER_SWITCH'
     ) {
-      newState['brightness'] =
+      newState.brightness =
         currentState.brightness === 0 ? 100 : currentState.brightness
     }
 
     return newState
   },
-  TurnOff: (_request, _currentState) => ({ powerState: 'OFF' }),
-  SetBrightness: (request, _currentState) => ({
+  TurnOff: () => ({ powerState: 'OFF' }),
+  SetBrightness: (request) => ({
     brightness: request.directive.payload.brightness,
     powerState: request.directive.payload.brightness > 0 ? 'ON' : 'OFF',
   }),
-  ChangeChannel: (request, _currentState) => ({
+  ChangeChannel: (request) => ({
     channel: request.directive.payload.channel.number
       ? parseInt(request.directive.payload.channel.number)
       : 1,
   }),
-  Play: (_request, currentState) => {
-    return currentState
-  },
-  Pause: (_request, currentState) => {
-    return currentState
-  },
-  Stop: (_request, currentState) => {
-    return currentState
-  },
-  StartOver: (_request, currentState) => {
-    return currentState
-  },
-  Previous: (_request, currentState) => {
-    return currentState
-  },
-  Next: (_request, currentState) => {
-    return currentState
-  },
-  Rewind: (_request, currentState) => {
-    return currentState
-  },
-  FastForward: (_request, currentState) => {
-    return currentState
-  },
+  Play: keepState,
+  Pause: keepState,
+  Stop: keepState,
+  StartOver: keepState,
+  Previous: keepState,
+  Next: keepState,
+  Rewind: keepState,
+  FastForward: keepState,
   SkipChannels: (request, currentState) => {
-    let newChannel =
-      currentState.channel + request.directive.payload.channelCount
+    const newChannel =
+      (currentState.channel ?? 1) + request.directive.payload.channelCount
     return {
       channel: newChannel <= 1 ? 999 : newChannel % 999,
     }
   },
   SetPercentage: (request, currentState) => {
-    const newState = { percentage: request.directive.payload.percentage }
+    const newState: StateUpdate = {
+      percentage: request.directive.payload.percentage,
+    }
 
     if (currentState.template === 'BLINDS') {
-      newState['instance'] = 'Blinds.Position'
-      newState['mode'] =
+      newState.instance = 'Blinds.Position'
+      newState.mode =
         request.directive.payload.percentage == 100
           ? 'Position.Up'
           : 'Position.Down'
     }
     return newState
   },
-  SetVolume: (request, _currentState) => ({
+  SetVolume: (request) => ({
     volume: request.directive.payload.volume,
   }),
-  AdjustVolume: (request, currentState) => {
-    let newVolume = currentState.volume + request.directive.payload.volume
-    if (newVolume < 0) {
-      newVolume = 0
-    } else if (newVolume > 100) {
-      newVolume = 100
-    }
-    return {
-      volume: newVolume,
-    }
-  },
-  SetMute: (request, _currentState) => ({
+  AdjustVolume: (request, currentState) => ({
+    volume: clamp(
+      (currentState.volume ?? 0) + request.directive.payload.volume,
+      0,
+      100
+    ),
+  }),
+  SetMute: (request) => ({
     muted: request.directive.payload.mute,
   }),
   AdjustBrightness: (request, currentState) => {
-    let newBrightness =
-      currentState.brightness + request.directive.payload.brightnessDelta
-    if (newBrightness < 0) {
-      newBrightness = 0
-    } else if (newBrightness > 100) {
-      newBrightness = 100
-    }
+    const newBrightness = clamp(
+      (currentState.brightness ?? 0) +
+        request.directive.payload.brightnessDelta,
+      0,
+      100
+    )
     return {
       brightness: newBrightness,
       powerState: newBrightness > 0 ? 'ON' : 'OFF',
     }
   },
-  SetColor: (request, _currentState) => ({
+  SetColor: (request) => ({
     color: request.directive.payload.color,
     lightMode: 'hsb',
     powerState: 'ON',
   }),
-  SetColorTemperature: (request, _currentState) => ({
+  SetColorTemperature: (request) => ({
     colorTemperatureInKelvin:
       request.directive.payload.colorTemperatureInKelvin,
     lightMode: 'temp',
     powerState: 'ON',
   }),
   IncreaseColorTemperature: (_request, currentState) => {
-    const currentTemp = currentState.colorTemperatureInKelvin
-    const supportedTemps = [
-      2200, // warm, warm white
-      2700, // incandescent, soft white
-      4000, // white
-      5500, // daylight, daylight white
-      7000, // cool, cool white
-    ]
-    const newTemp = supportedTemps.find((t) => t > currentTemp) || 10000
+    const currentTemp = currentState.colorTemperatureInKelvin ?? 0
+    const newTemp =
+      SUPPORTED_COLOR_TEMPERATURES.find((t) => t > currentTemp) || 10000
     return {
       colorTemperatureInKelvin: newTemp,
       lightMode: 'temp',
     }
   },
   DecreaseColorTemperature: (_request, currentState) => {
-    const currentTemp = currentState.colorTemperatureInKelvin
-    const supportedTemps = [
-      2200, // warm, warm white
-      2700, // incandescent, soft white
-      4000, // white
-      5500, // daylight, daylight white
-      7000, // cool, cool white
-    ]
-    const newTemp = supportedTemps.find((t) => t < currentTemp) || 1000
+    const currentTemp = currentState.colorTemperatureInKelvin ?? 0
+    const newTemp =
+      [...SUPPORTED_COLOR_TEMPERATURES]
+        .reverse()
+        .find((t) => t < currentTemp) || 1000
     return {
       colorTemperatureInKelvin: newTemp,
       lightMode: 'temp',
     }
   },
-  Lock: (_request, _currentState) => ({
+  Lock: () => ({
     lockState: 'LOCKED',
   }),
-  Unlock: (_request, _currentState) => ({
+  Unlock: () => ({
     lockState: 'UNLOCKED',
   }),
   SetMode: (request, currentState) => {
-    const newState = {
+    const newState: StateUpdate = {
       mode: request.directive.payload.mode,
       instance: request.directive.header.instance,
     }
     if (currentState.template === 'BLINDS') {
-      newState['percentage'] =
+      newState.percentage =
         request.directive.payload.mode === 'Position.Up' ? 100 : 0
     }
     return newState
   },
-  Activate: (_request, _currentState) => ({
+  Activate: () => ({
     isActivated: true,
   }),
-  Deactivate: (_request, _currentState) => ({
+  Deactivate: () => ({
     isActivated: false,
   }),
   AdjustTargetTemperature: (request, currentState) => ({
     targetTemperature:
-      currentState.targetTemperature +
+      (currentState.targetTemperature ?? 0) +
       request.directive.payload.targetSetpointDelta.value,
   }),
-  SelectInput: (request, _currentState) => ({
+  SelectInput: (request) => ({
     input: request.directive.payload.input,
   }),
   SetTargetTemperature: (request, currentState) => {
-    const newState = {
+    const payload = request.directive.payload
+    const newState: StateUpdate = {
       powerState: 'ON',
     }
 
     if (currentState.template === 'THERMOSTAT') {
-      newState['targetTemperature'] =
-        request.directive.payload.targetSetpoint.value
-      newState['targetScale'] = request.directive.payload.targetSetpoint.scale
+      newState.targetTemperature = payload.targetSetpoint.value
+      newState.targetScale = payload.targetSetpoint.scale
     } else if (currentState.template === 'THERMOSTAT_2') {
-      newState['lowerSetpoint'] = request.directive.payload.lowerSetpoint.value
-      newState['lowerSetpointScale'] =
-        request.directive.payload.lowerSetpoint.scale
-      newState['upperSetpoint'] = request.directive.payload.upperSetpoint.value
-      newState['upperSetpointScale'] =
-        request.directive.payload.upperSetpoint.scale
+      newState.lowerSetpoint = payload.lowerSetpoint.value
+      newState.lowerSetpointScale = payload.lowerSetpoint.scale
+      newState.upperSetpoint = payload.upperSetpoint.value
+      newState.upperSetpointScale = payload.upperSetpoint.scale
     }
 
     return newState
   },
-  SetThermostatMode: (request, _currentState) => {
-    const newState = {
-      thermostatMode: request.directive.payload.thermostatMode.value,
+  SetThermostatMode: (request) => {
+    const mode = request.directive.payload.thermostatMode.value
+    const newState: StateUpdate = {
+      thermostatMode: mode,
     }
-    if (
-      request.directive.payload.thermostatMode.value === 'COOL' ||
-      request.directive.payload.thermostatMode.value === 'HEAT' ||
-      request.directive.payload.thermostatMode.value === 'ECO'
-    ) {
-      newState['powerState'] = 'ON'
-    } else if (request.directive.payload.thermostatMode.value === 'OFF') {
-      newState['powerState'] = 'OFF'
+    if (mode === 'COOL' || mode === 'HEAT' || mode === 'ECO') {
+      newState.powerState = 'ON'
+    } else if (mode === 'OFF') {
+      newState.powerState = 'OFF'
     }
     return newState
   },
   AdjustRangeValue: (request, currentState) => {
+    const delta = request.directive.payload.rangeValueDelta
+
     if (currentState.template === 'FAN') {
-      const currentSpeed = currentState.speed
-      let newSpeed = currentSpeed + request.directive.payload.rangeValueDelta
-      if (newSpeed < 0) {
-        newSpeed = 0
-      } else if (newSpeed > 10) {
-        newSpeed = 10
-      }
+      const newSpeed = clamp((currentState.speed ?? 0) + delta, 0, 10)
       return {
         speed: newSpeed,
         powerState: newSpeed > 0 ? 'ON' : 'OFF',
       }
     } else if (currentState.template === 'BLINDS') {
-      let newPercentage =
-        currentState.percentage + request.directive.payload.rangeValueDelta
-      if (newPercentage < 0) {
-        newPercentage = 0
-      } else if (newPercentage > 100) {
-        newPercentage = 100
-      }
       return {
-        percentage: newPercentage,
+        percentage: clamp((currentState.percentage ?? 0) + delta, 0, 100),
       }
+    } else {
+      return {}
     }
   },
   SetRangeValue: (request, currentState) => {
+    const rangeValue = request.directive.payload.rangeValue
+
     if (currentState.template === 'FAN') {
       return {
-        speed: request.directive.payload.rangeValue,
-        powerState: request.directive.payload.rangeValue > 0 ? 'ON' : 'OFF',
+        speed: rangeValue,
+        powerState: rangeValue > 0 ? 'ON' : 'OFF',
       }
     } else if (currentState.template === 'BLINDS') {
       return {
-        percentage: request.directive.payload.rangeValue,
-        mode:
-          request.directive.payload.rangeValue == 100
-            ? 'Position.Up'
-            : 'Position.Down',
+        percentage: rangeValue,
+        mode: rangeValue == 100 ? 'Position.Up' : 'Position.Down',
       }
     } else {
       return {}
@@ -253,8 +232,13 @@ const directives = {
   },
 }
 
-function makeProperty(namespace, name, value, instance = null) {
-  const property = {
+function makeProperty(
+  namespace: string,
+  name: string,
+  value: unknown,
+  instance: string | null = null
+): AlexaProperty {
+  const property: AlexaProperty = {
     namespace,
     name,
     value,
@@ -267,45 +251,57 @@ function makeProperty(namespace, name, value, instance = null) {
   return property
 }
 
-function annotateChanges(newProperties, oldProperties) {
+export function annotateChanges(
+  newProperties: AlexaProperty[],
+  oldProperties: AlexaProperty[]
+): AlexaProperty[] {
   return newProperties.map((newProp) => {
     const foundOldProp = oldProperties.find(
-      (oldProp) => oldProp.namespace === newProp.namespace
+      (oldProp) =>
+        oldProp.namespace === newProp.namespace &&
+        oldProp.name === newProp.name &&
+        oldProp.instance === newProp.instance
     )
 
-    newProp['changed'] =
+    newProp.changed =
       !foundOldProp || !deepEql(foundOldProp.value, newProp.value)
 
     return newProp
   })
 }
 
-function buildNewStateForDirectiveRequest(request, currentState) {
+export function buildNewStateForDirectiveRequest(
+  request: DirectiveRequest,
+  currentState: DeviceState
+): StateUpdate {
   const directiveName = request.directive.header.name
 
-  if (!directives[directiveName]) {
+  if (!Object.prototype.hasOwnProperty.call(directives, directiveName)) {
     throw new Error(`unsupported directive ${directiveName}`)
   }
 
   const newState = directives[directiveName](request, currentState)
 
-  newState['directive'] = directiveName
-  newState['source'] = 'alexa'
+  newState.directive = directiveName
+  newState.source = 'alexa'
 
   return newState
 }
 
-function buildPropertiesFromState(state) {
-  const properties = []
+const has = (state: object, key: string) =>
+  Object.prototype.hasOwnProperty.call(state, key)
 
-  if (state.hasOwnProperty('brightness')) {
+export function buildPropertiesFromState(state: StateUpdate): AlexaProperty[] {
+  const properties: AlexaProperty[] = []
+
+  if (has(state, 'brightness')) {
     properties.push(
       makeProperty('Alexa.BrightnessController', 'brightness', state.brightness)
     )
   }
 
-  if (state.hasOwnProperty('detectionState')) {
-    const namespaceMap = {
+  if (has(state, 'detectionState')) {
+    const namespaceMap: Record<string, string> = {
       CONTACT_SENSOR: 'Alexa.ContactSensor',
       MOTION_SENSOR: 'Alexa.MotionSensor',
       DOORBELL_EVENT_SOURCE: 'Alexa.DoorbellEventSource',
@@ -313,14 +309,14 @@ function buildPropertiesFromState(state) {
 
     properties.push(
       makeProperty(
-        namespaceMap[state.template],
+        namespaceMap[state.template as string],
         'detectionState',
         state.detectionState
       )
     )
   }
 
-  if (state.hasOwnProperty('channel')) {
+  if (has(state, 'channel')) {
     properties.push(
       makeProperty('Alexa.ChannelController', 'channel', {
         number: `${state.channel}`, //must be string
@@ -328,7 +324,7 @@ function buildPropertiesFromState(state) {
     )
   }
 
-  if (state.hasOwnProperty('color') && state.lightMode == 'hsb') {
+  if (state.color && state.lightMode == 'hsb') {
     properties.push(
       makeProperty('Alexa.ColorController', 'color', {
         hue: state.color.hue,
@@ -338,10 +334,7 @@ function buildPropertiesFromState(state) {
     )
   }
 
-  if (
-    state.hasOwnProperty('colorTemperatureInKelvin') &&
-    state.lightMode == 'temp'
-  ) {
+  if (has(state, 'colorTemperatureInKelvin') && state.lightMode == 'temp') {
     properties.push(
       makeProperty(
         'Alexa.ColorTemperatureController',
@@ -351,23 +344,23 @@ function buildPropertiesFromState(state) {
     )
   }
 
-  if (state.hasOwnProperty('input')) {
+  if (has(state, 'input')) {
     properties.push(makeProperty('Alexa.InputController', 'input', state.input))
   }
 
-  if (state.hasOwnProperty('lockState')) {
+  if (has(state, 'lockState')) {
     properties.push(
       makeProperty('Alexa.LockController', 'lockState', state.lockState)
     )
   }
 
-  if (state.hasOwnProperty('mode')) {
+  if (has(state, 'mode')) {
     properties.push(
       makeProperty('Alexa.ModeController', 'mode', state.mode, state.instance)
     )
   }
 
-  if (state.hasOwnProperty('thermostatMode')) {
+  if (has(state, 'thermostatMode')) {
     properties.push(
       makeProperty(
         'Alexa.ThermostatController',
@@ -377,7 +370,7 @@ function buildPropertiesFromState(state) {
     )
   }
 
-  if (state.hasOwnProperty('muted')) {
+  if (has(state, 'muted')) {
     properties.push(
       makeProperty('Alexa.Speaker', 'muted', {
         muted: state.muted,
@@ -385,7 +378,7 @@ function buildPropertiesFromState(state) {
     )
   }
 
-  if (state.hasOwnProperty('percentage')) {
+  if (has(state, 'percentage')) {
     properties.push(
       makeProperty(
         'Alexa.RangeController',
@@ -407,13 +400,13 @@ function buildPropertiesFromState(state) {
     }
   }
 
-  if (state.hasOwnProperty('powerState')) {
+  if (has(state, 'powerState')) {
     properties.push(
       makeProperty('Alexa.PowerController', 'powerState', state.powerState)
     )
   }
 
-  if (state.hasOwnProperty('speed')) {
+  if (has(state, 'speed')) {
     properties.push(
       makeProperty(
         'Alexa.RangeController',
@@ -424,7 +417,7 @@ function buildPropertiesFromState(state) {
     )
   }
 
-  if (state.hasOwnProperty('targetTemperature')) {
+  if (has(state, 'targetTemperature')) {
     properties.push(
       makeProperty('Alexa.ThermostatController', 'targetSetpoint', {
         value: state.targetTemperature,
@@ -433,7 +426,7 @@ function buildPropertiesFromState(state) {
     )
   }
 
-  if (state.hasOwnProperty('lowerSetpoint')) {
+  if (has(state, 'lowerSetpoint')) {
     properties.push(
       makeProperty('Alexa.ThermostatController', 'lowerSetpoint', {
         value: state.lowerSetpoint,
@@ -442,7 +435,7 @@ function buildPropertiesFromState(state) {
     )
   }
 
-  if (state.hasOwnProperty('upperSetpoint')) {
+  if (has(state, 'upperSetpoint')) {
     properties.push(
       makeProperty('Alexa.ThermostatController', 'upperSetpoint', {
         value: state.upperSetpoint,
@@ -451,7 +444,7 @@ function buildPropertiesFromState(state) {
     )
   }
 
-  if (state.hasOwnProperty('temperature')) {
+  if (has(state, 'temperature')) {
     properties.push(
       makeProperty('Alexa.TemperatureSensor', 'temperature', {
         value: state.temperature,
@@ -460,7 +453,7 @@ function buildPropertiesFromState(state) {
     )
   }
 
-  if (state.hasOwnProperty('volume')) {
+  if (has(state, 'volume')) {
     properties.push(
       makeProperty('Alexa.Speaker', 'volume', {
         volume: state.volume,
@@ -469,10 +462,4 @@ function buildPropertiesFromState(state) {
   }
 
   return properties
-}
-
-module.exports = {
-  buildNewStateForDirectiveRequest,
-  buildPropertiesFromState,
-  annotateChanges,
 }

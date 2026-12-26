@@ -21,6 +21,10 @@ jobs:
           node-version: lts/*
       - name: Install dependencies
         run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Test
+        run: npm test
       # semantic-release 26 publishes with a bundled npm 12, which drops
       # npm-shrinkwrap.json from tarballs; v25 still publishes with npm 11
       - name: Release

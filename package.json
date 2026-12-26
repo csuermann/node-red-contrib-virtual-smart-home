@@ -1,11 +1,14 @@
 {
-  "name": "node-red-contrib-virtual-smart-home",
+  "name": "@virtual-smart-home/node-red-virtual-smart-home",
   "version": "4.0.0",
   "type": "commonjs",
-  "description": "Do stuff in Node-RED with Amazon Alexa - no custom hardware, no separate accounts, no hassle.",
+  "description": "Voice control for Node-RED: say \"Alexa, turn on …\" and your flow runs. Works with lights, blinds, thermostats and more.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "prepack": "cp package-lock.json npm-shrinkwrap.json && echo \"module.exports = '$npm_package_version'\" > version.js && echo \"$npm_package_version\" > ./icons/version.txt"
+    "build": "tsx scripts/build.ts",
+    "dev": "tsx scripts/dev.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test test/*.test.ts",
+    "prepack": "tsx scripts/build.ts --release && cp package-lock.json npm-shrinkwrap.json"
   },
   "repository": {
     "type": "git",
@@ -19,7 +22,8 @@
     "virtual smart home",
     "virtual device",
     "Home Assistant",
-    "vsh"
+    "vsh",
+    "amazon alexa"
   ],
   "author": "Cornelius Suermann",
   "license": "MIT",
@@ -27,11 +31,20 @@
     "url": "https://github.com/csuermann/node-red-contrib-virtual-smart-home/issues"
   },
   "homepage": "https://github.com/csuermann/node-red-contrib-virtual-smart-home#readme",
+  "files": [
+    "dist",
+    "examples",
+    "img",
+    "npm-shrinkwrap.json"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "node-red": {
-    "version": ">=2.0.0",
+    "version": ">=4.0.0",
     "nodes": {
-      "vsh-connection": "connection.js",
-      "vsh-virtual-device": "virtual-device.js"
+      "vsh-connection": "dist/connection.js",
+      "vsh-virtual-device": "dist/virtual-device.js"
     }
   },
   "prettier": {
@@ -55,6 +68,17 @@
     "deepmerge": "4.2.2"
   },
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/color-convert": "^2.0.4",
+    "@types/debounce": "^1.2.4",
+    "@types/deep-eql": "^4.0.2",
+    "@types/node": "^20.19.43",
+    "@types/node-red": "^1.3.5",
+    "@types/semver": "^7.8.0",
+    "node-red": "^5.0.12",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
   }
 }
