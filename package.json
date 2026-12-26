@@ -4,7 +4,7 @@
   "type": "commonjs",
   "description": "Do stuff in Node-RED with Amazon Alexa - no custom hardware, no separate accounts, no hassle.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test test/*.test.js",
     "prepack": "cp package-lock.json npm-shrinkwrap.json && echo \"module.exports = '$npm_package_version'\" > version.js && echo \"$npm_package_version\" > ./icons/version.txt"
   },
   "repository": {
