@@ -19,13 +19,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: lts/*
-      # npm 12 removed `npm shrinkwrap` and drops npm-shrinkwrap.json from
-      # published tarballs; stay on npm 11 so the locked tree keeps shipping
-      - name: Use npm 11
-        run: npm install -g npm@11
       - name: Install dependencies
         run: npm ci
+      # semantic-release 26 publishes with a bundled npm 12, which drops
+      # npm-shrinkwrap.json from tarballs; v25 still publishes with npm 11
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx semantic-release
+        run: npx semantic-release@25
