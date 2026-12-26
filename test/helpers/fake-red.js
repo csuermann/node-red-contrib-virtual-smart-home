@@ -13,6 +13,7 @@ function createFakeRED({ nodes = {} } = {}) {
     httpAdmin: { get: () => {} },
     auth: { needsPermission: () => (_req, _res, next) => next && next() },
     version: () => '4.0.0',
+    log: { warn: () => {}, info: () => {} },
     nodes: {
       createNode(node, config) {
         const emitter = new EventEmitter()

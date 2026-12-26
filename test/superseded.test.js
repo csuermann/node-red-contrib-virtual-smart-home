@@ -8,6 +8,7 @@ const assert = require('node:assert/strict')
 const {
   getSupersedingPackage,
   getSupersedingNodeSet,
+  logUpgradeHint,
 } = require('../superseded')
 
 const fakeRED = (version, warnings = []) => ({
@@ -103,5 +104,25 @@ describe('getSupersedingNodeSet', () => {
       getSupersedingNodeSet(fakeRED('5.0.12'), 'vsh-connection', resolve),
       null
     )
+  })
+})
+
+describe('logUpgradeHint', () => {
+  // runs in order: the hint is logged at most once per process
+
+  it('stays silent on Node-RED versions the new package does not support', () => {
+    const warnings = []
+    assert.equal(logUpgradeHint(fakeRED('3.1.9', warnings)), false)
+    assert.equal(warnings.length, 0)
+  })
+
+  it('logs the hint once on Node-RED 4 and newer', () => {
+    const warnings = []
+    const RED = fakeRED('5.0.12-git', warnings)
+    assert.equal(logUpgradeHint(RED), true)
+    assert.equal(logUpgradeHint(RED), false)
+    assert.equal(warnings.length, 1)
+    assert.match(warnings[0], /now published as @virtual-smart-home/)
+    assert.match(warnings[0], /#-upgrading-from-node-red-contrib/)
   })
 })

@@ -54,7 +54,42 @@ function getSupersedingPackage(RED, resolve = resolveNewPackage) {
   return found
 }
 
+const UPGRADE_URL =
+  'https://github.com/csuermann/node-red-contrib-virtual-smart-home#-upgrading-from-node-red-contrib-virtual-smart-home'
+
+// requirements of the new package, for the hint shown before it is installed
+const NEW_PACKAGE_NODE_RED_RANGE = '>=4.0.0'
+const NEW_PACKAGE_NODE_RANGE = '>=18.0.0'
+
 let hasWarned = false
+let hasLoggedUpgradeHint = false
+
+/**
+ * Logs (once) that VSH has moved to a new package, if this Node-RED and
+ * Node.js version can run it. Returns whether the hint was logged.
+ */
+function logUpgradeHint(RED) {
+  if (hasLoggedUpgradeHint) {
+    return false
+  }
+
+  const nodeRedVersion = semver.coerce(RED.version())
+  if (
+    !nodeRedVersion ||
+    !semver.satisfies(nodeRedVersion, NEW_PACKAGE_NODE_RED_RANGE) ||
+    !semver.satisfies(process.version, NEW_PACKAGE_NODE_RANGE)
+  ) {
+    return false
+  }
+
+  hasLoggedUpgradeHint = true
+  RED.log.warn(
+    `node-red-contrib-virtual-smart-home only receives critical fixes. ` +
+      `VSH is now published as ${NEW_PACKAGE}; switching keeps your flows, ` +
+      `connection and Alexa devices. How to upgrade: ${UPGRADE_URL}`
+  )
+  return true
+}
 
 /**
  * Returns the new package's implementation of the given node set (a function
@@ -89,4 +124,5 @@ module.exports = {
   NEW_PACKAGE,
   getSupersedingPackage,
   getSupersedingNodeSet,
+  logUpgradeHint,
 }

@@ -1,12 +1,12 @@
 # Virtual Smart Home (VSH)
 
 > [!IMPORTANT]
-> VSH is now published as
-> [`@virtual-smart-home/node-red-virtual-smart-home`](https://www.npmjs.com/package/@virtual-smart-home/node-red-virtual-smart-home)
-> (Node-RED 4 or newer). This package, `node-red-contrib-virtual-smart-home`,
-> only receives critical fixes. Switching keeps your flows, connection and
-> Alexa devices; see
-> [how to upgrade](https://github.com/csuermann/node-red-contrib-virtual-smart-home#-upgrading-from-node-red-contrib-virtual-smart-home).
+> **Using Node-RED 4 or newer? Switch to
+> [`@virtual-smart-home/node-red-virtual-smart-home`](https://www.npmjs.com/package/@virtual-smart-home/node-red-virtual-smart-home).**
+> VSH is now published under that name. This package,
+> `node-red-contrib-virtual-smart-home`, only receives critical fixes and is
+> meant for Node-RED 2 and 3. Switching keeps your flows, connection and Alexa
+> devices: [how to upgrade](https://github.com/csuermann/node-red-contrib-virtual-smart-home#-upgrading-from-node-red-contrib-virtual-smart-home).
 
 **Do stuff in Node-RED with Amazon Alexa – no custom hardware, no separate accounts, no hassle.**
 
@@ -102,7 +102,15 @@ And it works both ways: Send a `msg` into the node to update Alexa with local st
 
 ## 📦 Get Started
 
-Install from the Node-RED palette or via npm:
+On Node-RED 4 or newer, install
+[`@virtual-smart-home/node-red-virtual-smart-home`](https://www.npmjs.com/package/@virtual-smart-home/node-red-virtual-smart-home)
+instead of this package:
+
+```bash
+npm install @virtual-smart-home/node-red-virtual-smart-home
+```
+
+On Node-RED 2 or 3, install this package from the Node-RED palette or via npm:
 
 ```bash
 npm install node-red-contrib-virtual-smart-home
@@ -144,7 +152,14 @@ Get up and running with Virtual Smart Home in just a few minutes.
 ### 🧱 Step 2: Set Up in Node-RED
 
 1. **Install the VSH Node**  
-   Add VSH to your Node-RED environment, either from the Node-RED palette or via npm:
+   Add VSH to your Node-RED environment, either from the Node-RED palette or via npm.
+   On Node-RED 4 or newer:
+
+   ```bash
+   npm install @virtual-smart-home/node-red-virtual-smart-home
+   ```
+
+   On Node-RED 2 or 3:
 
    ```bash
    npm install node-red-contrib-virtual-smart-home
@@ -193,7 +208,7 @@ Example flows that illustrate the payload structure and voice invocation phrases
 I dedicated endless hours to this project and really hope it adds value for you! Nothing is more rewarding to me than your feedback. So if you are a happy user, please
 
 - rate the 'virtual smart home' skill on the Alexa skill store
-- rate the 'virtual smart home' [Node-RED package](https://flows.nodered.org/node/node-red-contrib-virtual-smart-home)
+- rate the 'virtual smart home' [Node-RED package](https://flows.nodered.org/node/@virtual-smart-home/node-red-virtual-smart-home)
 - mention this package in your next blog post / podcast / YouTube
 
 **THANK YOU!**

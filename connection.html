@@ -374,6 +374,20 @@
     }
 
     async function oneditprepare() {
+      // VSH is now published under a new name for Node-RED 4+
+      if (parseInt(RED.settings.version, 10) >= 4) {
+        const isNewPackageInstalled = !!(
+          RED.nodes.registry &&
+          RED.nodes.registry.getModule &&
+          RED.nodes.registry.getModule(
+            '@virtual-smart-home/node-red-virtual-smart-home'
+          )
+        )
+        $('.vsh-upgrade-hint-switch').toggle(!isNewPackageInstalled)
+        $('.vsh-upgrade-hint-uninstall').toggle(isNewPackageInstalled)
+        $('.vsh-upgrade-hint').show()
+      }
+
       if (RED.settings.vshConnectionShowSettings) {
         $('.hidden').show()
       }
@@ -541,6 +555,22 @@
 </script>
 
 <style>
+  .vsh-upgrade-hint {
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--red-ui-border-color-warning, #e79a00);
+    border-radius: 4px;
+    color: var(--red-ui-primary-text-color, inherit);
+  }
+
+  .vsh-upgrade-hint code {
+    white-space: nowrap;
+  }
+
+  .vsh-upgrade-hint a {
+    text-decoration: underline;
+  }
+
   #provisioned,
   #manage-subscription,
   #buy-subscription,
@@ -654,6 +684,19 @@
 </style>
 
 <script type="text/html" data-template-name="vsh-connection">
+  <div class="vsh-upgrade-hint" style="display: none">
+    <i class="fa fa-info-circle"></i>
+    <span class="vsh-upgrade-hint-switch">
+      VSH is now published as <code>@virtual-smart-home/node-red-virtual-smart-home</code>. This package only
+      receives critical fixes. Switching keeps your flows, connection and
+      Alexa devices.
+    </span>
+    <span class="vsh-upgrade-hint-uninstall" style="display: none">
+      <code>@virtual-smart-home/node-red-virtual-smart-home</code> is installed and runs these nodes. Uninstall
+      <code>node-red-contrib-virtual-smart-home</code> to finish switching.
+    </span>
+    <a href="https://github.com/csuermann/node-red-contrib-virtual-smart-home#-upgrading-from-node-red-contrib-virtual-smart-home" target="_blank" rel="noopener">How to upgrade</a>
+  </div>
   <div class="form-row">
     <label for="node-config-input-name"><i class="fa fa-tag"></i> Name</label>
     <input type="text" id="node-config-input-name" placeholder="Name" />
@@ -920,6 +963,12 @@
 </script>
 
 <script type="text/html" data-help-name="vsh-connection">
+  <p>
+    <strong>Note:</strong> VSH is now published as
+    <code>@virtual-smart-home/node-red-virtual-smart-home</code>. On Node-RED 4 or newer, switch to it;
+    this package only receives critical fixes.
+    <a href="https://github.com/csuermann/node-red-contrib-virtual-smart-home#-upgrading-from-node-red-contrib-virtual-smart-home" target="_blank" rel="noopener">How to upgrade</a>
+  </p>
   <p>A connection to the IoT cloud, linked to an Alexa account.</p>
   <p>
     <strong>Note:</strong> Although it is possible to create multiple
