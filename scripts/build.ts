@@ -44,8 +44,6 @@ export function stampVersion(version: string): void {
     path.join(DIST, 'lib', 'version.js'),
     `"use strict";\nObject.defineProperty(exports, "__esModule", { value: true });\nexports.VSH_VERSION = ${JSON.stringify(version)};\n`
   )
-  // fetched by the connection node's editor UI
-  fs.writeFileSync(path.join(DIST, 'icons', 'version.txt'), `${version}\n`)
 }
 
 export function build({ release = false } = {}): void {

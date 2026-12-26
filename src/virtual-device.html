@@ -76,7 +76,7 @@
 </script>
 
 <style>
-  #subscription-hint {
+  .vsh-virtual-device-editor #subscription-hint {
     display: none;
     padding: 12px;
     text-align: center;
@@ -87,194 +87,199 @@
     width: 90%;
   }
 
-  #subscription-hint > h1 {
+  .vsh-virtual-device-editor #subscription-hint > h1 {
     line-height: normal;
   }
 
-  #subscription-hint > h2 {
+  .vsh-virtual-device-editor #subscription-hint > h2 {
     margin-top: 50px;
   }
 
-  #subscription-hint > ul > li {
+  .vsh-virtual-device-editor #subscription-hint > ul > li {
     list-style-position: inside;
   }
 
-  #subscription-hint > ul > li a {
+  .vsh-virtual-device-editor #subscription-hint > ul > li a {
     text-decoration: underline;
     color: #00691c;
   }
 
-  #subscription-hint img {
+  .vsh-virtual-device-editor #subscription-hint img {
     height: 5em;
   }
 
-  .retrievable-option-disabled {
+  .vsh-virtual-device-editor .retrievable-option-disabled {
     color: var(--red-ui-secondary-text-color-disabled);
   }
 
-  .vsh-plan-unknown {
+  .vsh-virtual-device-editor .vsh-plan-unknown {
     padding: 3px;
+    color: #202020;
     border: #615f5f solid 1px;
     background-color: rgb(190, 190, 190);
   }
 
-  .vsh-plan-free {
+  .vsh-virtual-device-editor .vsh-plan-free {
     padding: 3px;
+    color: #202020;
     border: #f8dc09 solid 1px;
     background-color: #ffff7a;
   }
 
-  .vsh-plan-pro {
+  .vsh-virtual-device-editor .vsh-plan-pro {
     padding: 3px;
+    color: #202020;
     border: #00691c solid 1px;
     background-color: #e3fddd;
   }
 </style>
 
 <script type="text/html" data-template-name="vsh-virtual-device">
-  <div class="form-row">
-    <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
-    <input type="text" id="node-input-name" placeholder="Name" />
-  </div>
+  <div class="vsh-virtual-device-editor">
+    <div class="form-row">
+      <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+      <input type="text" id="node-input-name" placeholder="Name" />
+    </div>
 
-  <div class="form-row">
-    <label for="node-input-topic"><i class="fa fa-tasks"></i> Topic</label>
-    <input type="text" id="node-input-topic" placeholder="Topic" />
-  </div>
+    <div class="form-row">
+      <label for="node-input-topic"><i class="fa fa-tasks"></i> Topic</label>
+      <input type="text" id="node-input-topic" placeholder="Topic" />
+    </div>
 
-  <div class="form-row">
-    <label><i class="fa fa-code"></i> Metadata</label>
-    <input
-      type="text"
-      id="node-input-metadata"
-      placeholder="arbitrary optional metadata"
-    />
-  </div>
+    <div class="form-row">
+      <label><i class="fa fa-code"></i> Metadata</label>
+      <input
+        type="text"
+        id="node-input-metadata"
+        placeholder="arbitrary optional metadata"
+      />
+    </div>
 
-  <div class="form-row">
-    <label for="node-input-deviceId"
-      ><i class="fa fa-hashtag"></i> Device ID</label
-    >
-    <input
-      type="text"
-      readonly
-      id="node-input-deviceId"
-      placeholder="vshd-???"
-    />
-  </div>
+    <div class="form-row">
+      <label for="node-input-deviceId"
+        ><i class="fa fa-hashtag"></i> Device ID</label
+      >
+      <input
+        type="text"
+        readonly
+        id="node-input-deviceId"
+        placeholder="vshd-???"
+      />
+    </div>
 
-  <div class="form-row">
-    <label for="node-input-connection"
-      ><i class="fa fa-amazon"></i> Connection</label
-    >
-    <input type="text" id="node-input-connection" placeholder="connection" />
-  </div>
+    <div class="form-row">
+      <label for="node-input-connection"
+        ><i class="fa fa-amazon"></i> Connection</label
+      >
+      <input type="text" id="node-input-connection" placeholder="connection" />
+    </div>
 
-  <div class="form-row">
-    <label><i class="fa fa-credit-card"></i> Plan</label>
-    <span id="vsh-current-plan">
-      <i>available when at least 1 device is connected</i>
-    </span>
-  </div>
+    <div class="form-row">
+      <label><i class="fa fa-credit-card"></i> Plan</label>
+      <span id="vsh-current-plan">
+        <i>available when at least 1 device is connected</i>
+      </span>
+    </div>
 
-  <div class="form-row">
-    <label for="node-input-template"><i class="fa fa-cubes"></i> Type</label>
-    <select id="node-input-template">
-      <option value="BLINDS">Blinds</option>
-      <option value="COLOR_CHANGING_LIGHT_BULB">
-        Color Changing Light Bulb
-      </option>
-      <option value="CONTACT_SENSOR">Contact Sensor</option>
-      <option value="DIMMABLE_LIGHT_BULB">Dimmable Light Bulb</option>
-      <option value="DIMMER_SWITCH">Dimmer Switch</option>
-      <option value="DOORBELL_EVENT_SOURCE">Doorbell Event Source</option>
-      <option value="ENTERTAINMENT_DEVICE">Entertainment Device</option>
-      <option value="FAN">Fan</option>
-      <option value="GARAGE_DOOR_OPENER">Garage Door Opener</option>
-      <option value="LOCK">Lock</option>
-      <option value="MOTION_SENSOR">Motion Sensor</option>
-      <option value="PLUG">Plug</option>
-      <option value="SCENE">Scene</option>
-      <option value="SWITCH">Switch</option>
-      <option value="TEMPERATURE_SENSOR">Temperature Sensor</option>
-      <option value="THERMOSTAT">Thermostat (Single-setpoint)</option>
-      <option value="THERMOSTAT_2">Thermostat (Dual-setpoint)</option>
-    </select>
-  </div>
+    <div class="form-row">
+      <label for="node-input-template"><i class="fa fa-cubes"></i> Type</label>
+      <select id="node-input-template">
+        <option value="BLINDS">Blinds</option>
+        <option value="COLOR_CHANGING_LIGHT_BULB">
+          Color Changing Light Bulb
+        </option>
+        <option value="CONTACT_SENSOR">Contact Sensor</option>
+        <option value="DIMMABLE_LIGHT_BULB">Dimmable Light Bulb</option>
+        <option value="DIMMER_SWITCH">Dimmer Switch</option>
+        <option value="DOORBELL_EVENT_SOURCE">Doorbell Event Source</option>
+        <option value="ENTERTAINMENT_DEVICE">Entertainment Device</option>
+        <option value="FAN">Fan</option>
+        <option value="GARAGE_DOOR_OPENER">Garage Door Opener</option>
+        <option value="LOCK">Lock</option>
+        <option value="MOTION_SENSOR">Motion Sensor</option>
+        <option value="PLUG">Plug</option>
+        <option value="SCENE">Scene</option>
+        <option value="SWITCH">Switch</option>
+        <option value="TEMPERATURE_SENSOR">Temperature Sensor</option>
+        <option value="THERMOSTAT">Thermostat (Single-setpoint)</option>
+        <option value="THERMOSTAT_2">Thermostat (Dual-setpoint)</option>
+      </select>
+    </div>
 
-  <div class="form-row">
-    <label for="node-input-retrievable"
-      ><i class="fa fa-arrow-up"></i> Retrievable</label
-    >
-    <input
-      type="checkbox"
-      id="node-input-retrievable"
-      disabled
-      style="display:inline-block;width:22px;vertical-align:top;"
-      autocomplete="off"
-    />
-    <span id="retrievable-label" class="retrievable-option-disabled"
-      >Alexa can retrieve device state (&quot;Pro&quot; feature)</span
-    >
-  </div>
+    <div class="form-row">
+      <label for="node-input-retrievable"
+        ><i class="fa fa-arrow-up"></i> Retrievable</label
+      >
+      <input
+        type="checkbox"
+        id="node-input-retrievable"
+        disabled
+        style="display:inline-block;width:22px;vertical-align:top;"
+        autocomplete="off"
+      />
+      <span id="retrievable-label" class="retrievable-option-disabled"
+        >Alexa can retrieve device state (&quot;Pro&quot; feature)</span
+      >
+    </div>
 
-  <div class="form-row">
-    <label for="node-input-passthrough"
-      ><i class="fa fa-forward"></i> Passthrough</label
-    >
-    <input
-      type="checkbox"
-      id="node-input-passthrough"
-      style="display:inline-block;width:22px;vertical-align:top;"
-      autocomplete="off"
-    />
-    Emit state on inbound message
-  </div>
+    <div class="form-row">
+      <label for="node-input-passthrough"
+        ><i class="fa fa-forward"></i> Passthrough</label
+      >
+      <input
+        type="checkbox"
+        id="node-input-passthrough"
+        style="display:inline-block;width:22px;vertical-align:top;"
+        autocomplete="off"
+      />
+      Emit state on inbound message
+    </div>
 
-  <div class="form-row">
-    <label for="node-input-filter"
-      ><i class="fa fa-filter"></i> Filter by name</label
-    >
-    <input
-      type="checkbox"
-      id="node-input-filter"
-      style="display:inline-block;width:22px;vertical-align:top;"
-      autocomplete="off"
-    />
-    Ignore inbound messages unless &quot;name&quot; matches
-  </div>
-  <div class="form-row">
-    <label for="node-input-filterTopic"
-      ><i class="fa fa-filter"></i> Filter by topic</label
-    >
-    <input
-      type="checkbox"
-      id="node-input-filterTopic"
-      style="display:inline-block;width:22px;vertical-align:top;"
-      autocomplete="off"
-    />
-    Ignore inbound messages unless &quot;topic&quot; matches
-  </div>
+    <div class="form-row">
+      <label for="node-input-filter"
+        ><i class="fa fa-filter"></i> Filter by name</label
+      >
+      <input
+        type="checkbox"
+        id="node-input-filter"
+        style="display:inline-block;width:22px;vertical-align:top;"
+        autocomplete="off"
+      />
+      Ignore inbound messages unless &quot;name&quot; matches
+    </div>
+    <div class="form-row">
+      <label for="node-input-filterTopic"
+        ><i class="fa fa-filter"></i> Filter by topic</label
+      >
+      <input
+        type="checkbox"
+        id="node-input-filterTopic"
+        style="display:inline-block;width:22px;vertical-align:top;"
+        autocomplete="off"
+      />
+      Ignore inbound messages unless &quot;topic&quot; matches
+    </div>
 
-  <div class="form-row">
-    <label for="node-input-diff"><i class="fa fa-clone"></i> Diff</label>
-    <input
-      type="checkbox"
-      id="node-input-diff"
-      style="display:inline-block;width:22px;vertical-align:top;"
-      autocomplete="off"
-    />
-    Emit only attributes set by Alexa
-  </div>
+    <div class="form-row">
+      <label for="node-input-diff"><i class="fa fa-clone"></i> Diff</label>
+      <input
+        type="checkbox"
+        id="node-input-diff"
+        style="display:inline-block;width:22px;vertical-align:top;"
+        autocomplete="off"
+      />
+      Emit only attributes set by Alexa
+    </div>
 
-  <div id="subscription-hint">
-    <h1>Upgrade to VSH Pro</h1>
-    <ul>
-      <li>control up to 200 virtual devices</li>
-      <li>device status retrievable by Alexa</li>
-      <li>cancellable at any time</li>
-    </ul>
-    <p>Switch to &quot;Pro&quot; on the <i>Connection</i> page</p>
+    <div id="subscription-hint">
+      <h1>Upgrade to VSH Pro</h1>
+      <ul>
+        <li>control up to 200 virtual devices</li>
+        <li>device status retrievable by Alexa</li>
+        <li>cancellable at any time</li>
+      </ul>
+      <p>Switch to &quot;Pro&quot; on the <i>Connection</i> page</p>
+    </div>
   </div>
 </script>
 

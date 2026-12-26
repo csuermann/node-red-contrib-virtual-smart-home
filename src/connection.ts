@@ -1101,6 +1101,11 @@ const init = (red: NodeRED): void => {
         privateKey: { type: 'text' },
       },
       settings: {
+        vshConnectionVersion: {
+          //= RED.settings.vshConnectionVersion, sent to the backend by the editor
+          value: VSH_VERSION,
+          exportable: true,
+        },
         vshConnectionShowSettings: {
           //= RED.settings.vshConnectionShowSettings
           value: false,
