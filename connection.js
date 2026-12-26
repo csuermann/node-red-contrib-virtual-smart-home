@@ -45,7 +45,14 @@ function buildLogger(node, isEnabled) {
   }
 }
 
+const { getSupersedingNodeSet } = require('./superseded')
+
 module.exports = function (RED) {
+  const supersedingNodeSet = getSupersedingNodeSet(RED, 'vsh-connection')
+  if (supersedingNodeSet) {
+    return supersedingNodeSet(RED)
+  }
+
   RED.httpAdmin.get(
     `/vsh-connection/:nodeId`,
     RED.auth.needsPermission('vsh-virtual-device.read'),

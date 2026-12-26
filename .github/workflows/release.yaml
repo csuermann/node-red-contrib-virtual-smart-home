@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - master
+      - 4.x # node-red-contrib-virtual-smart-home, critical fixes only
 permissions:
   contents: write # create tags and GitHub releases
   issues: write # comment on / open issues

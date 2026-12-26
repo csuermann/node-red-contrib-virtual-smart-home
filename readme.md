@@ -1,5 +1,13 @@
 # Virtual Smart Home (VSH)
 
+> [!IMPORTANT]
+> VSH is now published as
+> [`@virtual-smart-home/node-red-virtual-smart-home`](https://www.npmjs.com/package/@virtual-smart-home/node-red-virtual-smart-home)
+> (Node-RED 4 or newer). This package, `node-red-contrib-virtual-smart-home`,
+> only receives critical fixes. Switching keeps your flows, connection and
+> Alexa devices; see
+> [how to upgrade](https://github.com/csuermann/node-red-contrib-virtual-smart-home#-upgrading-from-node-red-contrib-virtual-smart-home).
+
 **Do stuff in Node-RED with Amazon Alexa – no custom hardware, no separate accounts, no hassle.**
 
 **Virtual Smart Home (VSH)** is a powerful Node-RED node that lets you create virtual smart home devices directly on your flow canvas. These devices integrate natively with Amazon Alexa using the [_Virtual Smart Home_ skill](https://www.amazon.com/dp/B08Q7BNKWG), allowing you to control and automate your home like never before.

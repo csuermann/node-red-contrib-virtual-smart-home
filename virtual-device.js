@@ -6,7 +6,14 @@ const {
   getDefaultState,
 } = require('./device-types')
 
+const { getSupersedingNodeSet } = require('./superseded')
+
 module.exports = function (RED) {
+  const supersedingNodeSet = getSupersedingNodeSet(RED, 'vsh-virtual-device')
+  if (supersedingNodeSet) {
+    return supersedingNodeSet(RED)
+  }
+
   function VirtualDeviceNode(config) {
     RED.nodes.createNode(this, config)
 
